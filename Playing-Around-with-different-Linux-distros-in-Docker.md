@@ -1,4 +1,4 @@
-- Arch
+## Arch
 
   ```sh
   docker run -it --rm --init archlinux bash
@@ -16,8 +16,7 @@
   # install Vim
   pacman -S vim
   ```
-
-- Alpine
+## Alpine
 
   ```sh
   docker run -it --rm --init alpine /bin/ash
@@ -36,7 +35,7 @@
   apk add vim
   ```
 
-- Ubuntu (Minimal)
+## Ubuntu (Minimal)
 
   ```sh
   docker run -it --rm --init ubuntu bash
@@ -57,7 +56,7 @@
   ```
 
 
-- Minimal Debian, by Bitnami
+## Minimal Debian, by Bitnami
 
   ```sh
   docker run -it --rm --init bitnami/minideb:latest bash
