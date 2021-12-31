@@ -19,6 +19,8 @@ EOF
 
 ### Create a Dockerfile
 
+See [Setup man pages in a minimized Ubuntu container](https://github.com/blitterated/docker_dev_env/wiki/Setup-man-pages-in-a-minimized-Ubuntu-container) for the origin of `provision.sh`
+
 ```sh
 cat <<"EOF" > Dockerfile
 FROM ubuntu
