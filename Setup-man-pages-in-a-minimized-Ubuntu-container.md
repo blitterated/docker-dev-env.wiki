@@ -583,7 +583,7 @@ path-include=/usr/share/doc/*/copyright
 path-include=/usr/share/doc/*/changelog.Debian.*
 ```
 
-The next step was to edit `/etc/dpkg/dpkg.cfg.d/excludes` and comment out the line with `cat /etc/dpkg/dpkg.cfg.d/excludes`, and then force a reinstall with `apt`.
+The next step was to edit `/etc/dpkg/dpkg.cfg.d/excludes` and comment out the line with `path-exclude=/usr/share/man/*`, and then force a reinstall with `apt`.
 
 ```sh
 # be sure you commented out the exclude first!
@@ -620,7 +620,7 @@ cat <<EOF > provision.sh
 apt update
 apt --yes upgrade
 
-# remove dpkg exclusion for manpages
+# comment out dpkg exclusion for manpages
 apt install sed
 sed -e '\|/usr/share/man|s|^#*|#|g' -i /etc/dpkg/dpkg.cfg.d/excludes
 
