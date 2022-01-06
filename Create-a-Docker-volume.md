@@ -29,6 +29,8 @@ apt install git
 
 #### Clone a git repo into the volume
 
+Just for fun, we'll use nsenter1's repository for the example.
+
 ```sh
 cd /foo
 git clone https://github.com/justincormack/nsenter1.git
