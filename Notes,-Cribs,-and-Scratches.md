@@ -1,0 +1,97 @@
+These don't really belong anywhere. They're mostly just temporary notes. Mostly.
+
+## Quick test run commands
+
+```sh
+docker run -it --rm phusion/baseimage:focal-1.0.0 /sbin/my_init -- bash -l
+
+docker run -it --rm --init debian bash
+docker run -it --rm --init ubuntu bash
+
+docker run -it --rm --init --mount type=bind,source="$(pwd)",target=/foo ubuntu bash
+
+docker run -it --rm --init dde bash
+```
+
+
+## Running Additional Processes in Container
+### Phusion suggestions
+- syslog
+- cron
+- sshd
+- runit
+- setuser
+
+### My take on additional processes in container
+- syslog - not needed if using S6 Overlay
+- cron
+- sshd
+- runit  - not needed if using S6 Overlay
+- setuser - not sure about this one
+
+
+
+## List a package's dependencies with apt
+[Ask Ubuntu: How to list dependent packages (reverse dependencies)?](https://askubuntu.com/questions/128524/how-to-list-dependent-packages-reverse-dependencies)
+
+```sh
+apt-cache rdepends --installed packagename
+
+apt-cache rdepends --installed packagename | tail --lines=+3 | sort
+
+apt list --installed
+```
+
+## clone the wiki
+
+```sh
+git clone git@ghblit:blitterated/docker_dev_env.wiki.git
+```
+
+## Zoom with dev using Docker for dev env
+
+- JetBrains (RubyMine) works directly with Docker
+- Uses Docker Compose
+  - Docker Compose exec session (tmux)
+- vim has a plugin for Docker
+
+- Uses tmux for multiple sessions in container. 
+- hasn't used byobyu in a while
+
+- Using docker volumes faster than a bind mount when going from os x to linux fs.
+  - NFS was faster than mounts, and he used it before using volumes
+  - From an example docker-compose.yml
+
+      ```yaml
+      foo: foo
+        volumes:
+          - .:/foo_app
+          - gems:/gems
+          # The below volumes are helpful to speed up docker on OSX
+          # - node_modules:/foo_app/node_modules
+          # - assets:/foo_app/public/assets
+          # - test_data:/foo_app/public/test_data
+          # - log:/foo_app/log
+          # - tmp:/foo_app/tmp
+          # - npmcache:/foo_app/.npmcache
+
+      volumes:
+        gems:
+        # the following mounts can speed up docker on OSX
+        # assets:
+        # log:
+        # node_modules:
+        # npmcache:
+        # test_data:
+        # tmp:
+      ```
+
+## TODO
+NEXT: switch from Ubuntu to Phusion for dde Dockerfile? No. Most of the problems are taken care of already.
+
+NEXT: using syslogng in a container? No. S6 will handle logging
+
+NEXT: s6-overlay (may obviate syslogng)
+  - logging
+  - preventing shutdown of container
+
