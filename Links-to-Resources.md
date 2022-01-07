@@ -8,6 +8,11 @@
   * [Reusable development containers with Docker Compose and Dip](https://evilmartians.com/chronicles/reusable-development-containers-with-docker-compose-and-dip)
   * [Where are Docker Images Stored? Docker Container Paths Explained](https://www.freecodecamp.org/news/where-are-docker-images-stored-docker-container-paths-explained/)
   * [GH: nsenter1 Docker image](https://github.com/justincormack/nsenter1)
+* Dockerfile ADD and COPY
+  * [Docker ADD vs. COPY: What are the Differences?](https://phoenixnap.com/kb/docker-add-vs-copy)
+  * [SO: How to copy folders to docker image from Dockerfile?](https://stackoverflow.com/questions/37789984/how-to-copy-folders-to-docker-image-from-dockerfile)
+  * [What is the WORKDIR command in Docker?](https://www.educative.io/edpresso/what-is-the-workdir-command-in-docker)
+  * [SO: What is the point of WORKDIR on Dockerfile?](https://stackoverflow.com/questions/51066146/what-is-the-point-of-workdir-on-dockerfile)
 * Docker Volumes
   * [Use volumes](https://docs.docker.com/storage/volumes/)
   * [Manage data in Docker](https://docs.docker.com/storage/)
