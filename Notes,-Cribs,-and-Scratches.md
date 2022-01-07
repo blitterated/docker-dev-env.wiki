@@ -87,11 +87,16 @@ git clone git@ghblit:blitterated/docker_dev_env.wiki.git
       ```
 
 ## TODO
-NEXT: switch from Ubuntu to Phusion for dde Dockerfile? No. Most of the problems are taken care of already.
+NEXT: switch from Ubuntu to Phusion for dde Dockerfile?
 
-NEXT: using syslogng in a container? No. S6 will handle logging
+- No. Most of the problems are taken care of already.
+
+NEXT: using syslogng in a container?
+
+- No. S6 will handle logging
 
 NEXT: s6-overlay (may obviate syslogng)
+  
   - logging
   - preventing shutdown of container
 
