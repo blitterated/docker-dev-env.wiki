@@ -8,6 +8,7 @@
   * [Reusable development containers with Docker Compose and Dip](https://evilmartians.com/chronicles/reusable-development-containers-with-docker-compose-and-dip)
   * [Where are Docker Images Stored? Docker Container Paths Explained](https://www.freecodecamp.org/news/where-are-docker-images-stored-docker-container-paths-explained/)
   * [GH: nsenter1 Docker image](https://github.com/justincormack/nsenter1)
+  * [docker builder prune](https://docs.docker.com/engine/reference/commandline/builder_prune/)
 * Dockerfile ADD and COPY
   * [Docker ADD vs. COPY: What are the Differences?](https://phoenixnap.com/kb/docker-add-vs-copy)
   * [SO: How to copy folders to docker image from Dockerfile?](https://stackoverflow.com/questions/37789984/how-to-copy-folders-to-docker-image-from-dockerfile)
@@ -34,9 +35,13 @@
   * [tini](https://github.com/krallin/tini)
   * [Choosing an init process for multi-process containers](https://ahmet.im/blog/minimal-init-process-for-containers/)
   * [s6](https://skarnet.org/software/s6/index.html)
-  * [s6-overlay](https://github.com/just-containers/s6-overlay)
   * [Docker and the PID 1 zombie reaping problem](https://blog.phusion.nl/2015/01/20/docker-and-the-pid-1-zombie-reaping-problem/)
   * [Container cannot connect to Upstart #1024](https://github.com/moby/moby/issues/1024#)
+* S6
+  * [s6](https://skarnet.org/software/s6/index.html)
+  * [s6-overlay](https://github.com/just-containers/s6-overlay)
+  * [S6 Made Easy, with the S6 Overlay](https://tutumcloud.wordpress.com/2015/05/20/s6-made-easy-with-the-s6-overlay/)
+  * [Managing multi-process applications in containers using s6](https://kreuzwerker.de/en/post/managing-multi-process-applications-in-containers-using-s6)
 * Installing man pages
   * [How to install man pages on Ubuntu Linux](https://www.cyberciti.biz/faq/how-to-add-install-man-pages-on-ubuntu-linux/)
   * [dpkg-divert(8) - Linux man page](https://linux.die.net/man/8/dpkg-divert)

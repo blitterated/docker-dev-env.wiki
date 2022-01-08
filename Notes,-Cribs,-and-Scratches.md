@@ -86,10 +86,33 @@ git clone git@ghblit:blitterated/docker_dev_env.wiki.git
         # tmp:
       ```
 
+## Common dev commands
+
+#### Build the image
+
+```sh
+docker build -t dde .
+```
+
+#### Run the image
+
+```sh
+docker run -it --rm --init dde /bin/bash
+```
+
+#### Remove the image
+
+```sh
+docker rmi dde
+```
+
+
 ## TODO
 
-NEXT: s6-overlay (may obviate syslogng)
-  
-  - logging
+- tmux in container
+  - run tmux instead of bash on cmd line?
+  - docker attach
+- s6-overlay
   - preventing shutdown of container
+  - logging
 
