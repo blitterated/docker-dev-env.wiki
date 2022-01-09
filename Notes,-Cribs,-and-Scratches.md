@@ -86,6 +86,26 @@ git clone git@ghblit:blitterated/docker_dev_env.wiki.git
         # tmp:
       ```
 
+## JAremko's repositories, ideas, and software used
+
+He does cool stuff with tmux, openrc, sshd, mosh, etc.
+
+  * [JAremko/alpine-vim](https://github.com/JAremko/alpine-vim)
+     * Look at user setup in Dockerfile
+  * [JAremko/drop-in](https://github.com/JAremko/drop-in)
+     * Look at setup of sshd in Dockerfile
+        * `ENTRYPOINT ["bash", "/usr/local/bin/start.bash"]`
+        * `start.bash` runs `/usr/sbin/sshd -De`
+          * [sshd manpage](https://man.openbsd.org/sshd):
+             * `-D`: sshd will not detach and does not become a daemon
+             * `-e`: Write debug logs to standard error instead of the system log
+     * It looks like it will run under [OpenRC](https://wiki.gentoo.org/wiki/OpenRC) on quick glance, but a closer look shows that it's setup under OpenRC, started, and then stopped only during the image build. Why?
+     * Look at mounting of ~/.ssh keys in example in README.md
+     * Look at mounting of /etc/localtime for `tmux` in example in README.md
+     * Has `tmux`, but doesn't appear to run it on container startup.
+  * [Mosh mobile shell](https://mosh.org/)
+
+
 ## Common dev commands
 
 #### Build the image
