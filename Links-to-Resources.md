@@ -60,3 +60,6 @@
   * [How to Use the chroot Command on Linux](https://www.howtogeek.com/441534/how-to-use-the-chroot-command-on-linux/)
   * [Difference between chroot and Docker](https://devops.stackexchange.com/questions/2826/difference-between-chroot-and-docker)
   * [SO: Chroot vs Docker](https://stackoverflow.com/questions/46450341/chroot-vs-docker)
+* Docker, tmux, and CRIU
+  * [GH: jpetazzo/critmux](https://github.com/jpetazzo/critmux)
+  * [CRIU](https://criu.org/Main_Page)
