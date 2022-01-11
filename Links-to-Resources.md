@@ -27,6 +27,10 @@
   * [Mount a docker volume on an OS X host](https://stackoverflow.com/a/62293840)
 
 * Docker CMD and ENTRYPOINT
+  * Dockerfile reference
+     * [CMD](https://docs.docker.com/engine/reference/builder/#cmd)
+     * [ENTRYPOINT](https://docs.docker.com/engine/reference/builder/#entrypoint)
+     * [CMD and ENTRYPOINT together](https://docs.docker.com/engine/reference/builder/#understand-how-cmd-and-entrypoint-interact)
   * [Docker CMD vs. Entrypoint Commands: What's the Difference?](https://phoenixnap.com/kb/docker-cmd-vs-entrypoint)
      * See section "Docker Entrypoint with CMD"
   * [Introduction of Docker ENTRYPOINT](https://www.educba.com/docker-entrypoint/)

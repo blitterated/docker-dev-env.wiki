@@ -6,7 +6,7 @@ CMD is overridable, and is intended to provide a default executable and/or defau
 
 ### CMD forms
 
-From the Docker documentation for CMD:
+From the [Docker documentation for CMD](https://docs.docker.com/engine/reference/builder/#cmd):
 
 > The CMD instruction has three forms:
 >
