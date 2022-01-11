@@ -135,4 +135,8 @@ docker rmi dde
 - s6-overlay
   - preventing shutdown of container
   - logging
+- Work on man pages wiki page
+	- provision.sh doesn't need to install sed
+	- final docker run line appears truncated
+	- should provide instructions for using default Ubuntu image instead
 
