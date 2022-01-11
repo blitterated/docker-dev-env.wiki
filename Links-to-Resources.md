@@ -26,8 +26,11 @@
   * [Manage data in Docker](https://docs.docker.com/storage/)
   * [Mount a docker volume on an OS X host](https://stackoverflow.com/a/62293840)
 
-* Docker ENTRYPOINT
+* Docker CMD and ENTRYPOINT
+  * [Docker CMD vs. Entrypoint Commands: What's the Difference?](https://phoenixnap.com/kb/docker-cmd-vs-entrypoint)
+     * See section "Docker Entrypoint with CMD"
   * [Introduction of Docker ENTRYPOINT](https://www.educba.com/docker-entrypoint/)
+     * ENTRYPOINT example #2 shows usage of `exec`
   * [SO: What does set -e and exec "$@" do for docker entrypoint scripts?](https://stackoverflow.com/questions/39082768/what-does-set-e-and-exec-do-for-docker-entrypoint-scripts)
   * [Understanding Docker's CMD and ENTRYPOINT Instructions](https://www.cloudbees.com/blog/understanding-dockers-cmd-and-entrypoint-instructions)
 
