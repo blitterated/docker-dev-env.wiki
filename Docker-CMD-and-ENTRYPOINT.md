@@ -16,6 +16,8 @@ From the [Docker documentation for CMD](https://docs.docker.com/engine/reference
 
 The first and second forms are Exec Form and are both parsed as JSON. The third form is Shell Form. Its command gets passed to `/bin/sh -c` by default.
 
+I'll cover the first and third forms, CMD exec and CMD shell, here. The second form, ENTRYPOINT default params, I'll cover in its own section.
+
 #### CMD Exec Form
 
 
@@ -165,7 +167,7 @@ rm ./Dockerfile
 
 #### CMD Shell Form with `exec` usage
 
-Finally, try it with shell form but using `exec`
+Finally, try it with shell form but using `exec`. This isn't the combination of ENTRYPOINT and CMD. Rather it's specifying `exec` as the actual executable to run. It just so happens that the first argument to `exec` is another executable. Here `exec` will lift the second executable into process that's running `/bin/sh -c`. It just so happens that that process is PID 1. It's an interesting little hack on Docker's CMD shell form.
 
 ```sh
 cat <<"EOF" > Dockerfile
@@ -193,7 +195,7 @@ Check that the shell is `bash`
 ps p $$
 ```
 
-Notice in the output that `bash` _is_ PID 1. With `exec` we force `bash` to take over the `sh` process used by shell form to wrap executables
+Notice in the output that `bash` _is_ PID 1. With `exec` we force `bash` to take over the process running `sh` used by CMD shell form to wrap executables.
 
 ```
   PID TTY      STAT   TIME COMMAND
