@@ -9,12 +9,12 @@ CMD is overridable, and is intended to provide a default executable and/or defau
 From the Docker documentation for CMD:
 
 > The CMD instruction has three forms:
-
+>
 > - CMD \["executable","param1","param2"\] (exec form, this is the preferred form)
-- CMD \["param1","param2"\] (as default parameters to ENTRYPOINT)
-- CMD command param1 param2 (shell form)
+> - CMD \["param1","param2"\] (as default parameters to ENTRYPOINT)
+> - CMD command param1 param2 (shell form)
 
-The first and second forms are both parsed as JSON
+The first and second forms are Exec Form and are both parsed as JSON. The third form is Shell Form. Its command gets passed to `/bin/sh -c` by default.
 
 #### CMD Exec Form
 
