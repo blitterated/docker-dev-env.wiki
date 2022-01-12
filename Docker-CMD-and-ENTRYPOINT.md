@@ -1,7 +1,7 @@
 Quick memory jog for how CMD and ENTRYPOINT work whether alone or together
 
 
-## CMD
+# CMD
 CMD is overridable, and is intended to provide a default executable and/or default arguments for a container.
 
 ### CMD forms
@@ -18,7 +18,7 @@ The first and second forms are Exec Form and are both parsed as JSON. The third 
 
 I'll cover the first and third forms, CMD exec and CMD shell, here. The second form, ENTRYPOINT default params, I'll cover in its own section.
 
-#### CMD Exec Form
+## CMD Exec Form
 
 
 First, build a default Ubuntu image that, by default, runs bash with the exec form.
@@ -84,7 +84,7 @@ docker rmi cmd_exec
 rm ./Dockerfile
 ```
 
-#### CMD Shell Form
+## CMD Shell Form
 
 Now try it with shell form
 
@@ -165,7 +165,7 @@ docker rmi cmd_shell
 rm ./Dockerfile
 ```
 
-#### CMD Shell Form with `exec` usage
+## CMD Shell Form with `exec` usage
 
 Finally, try it with shell form but using `exec`. This isn't the combination of ENTRYPOINT and CMD. Rather it's specifying `exec` as the actual executable to run. It just so happens that the first argument to `exec` is another executable. Here `exec` will lift the second executable into process that's running `/bin/sh -c`. It just so happens that that process is PID 1. It's an interesting little hack on Docker's CMD shell form.
 
@@ -210,20 +210,21 @@ rm ./Dockerfile
 ```
 
 
+# ENTRYPOINT
+
+ENTRYPOINT's executable, unlike CMD, is _not_ overridable. __TODO:__ describe argument behavior
+
+## ENTRYPOINT Exec Form
+__TODO__
+
+## ENTRYPOINT Shell Form
+__TODO__
+
+## ENTRYPOINT Shell Form with `exec` usage
+__TODO__
 
 
 
+# ENTRYPOINT and CMD together
 
-
-
-## ENTRYPOINT
-
-A quick detour into 
-### exec form
-forces process to run as PID 1
-
-### shell form
-needs `exec xyz` to boost to PID 1, otherwise `sh` is PID 1 with xyz as child
-
-### multiple arguments
-multiple arguments are parsed with the first arg being the executable, and the rest are arguments to the executable
+### TODO
