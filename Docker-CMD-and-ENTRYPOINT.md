@@ -1,5 +1,4 @@
-Quick memory jog for how CMD and ENTRYPOINT wor alone and together
-
+Quick experiments to learn how the Dockerfile's CMD and ENTRYPOINT work alone and together.
 
 # CMD
 CMD is overridable, and is intended to provide a default executable and/or default arguments for a container.
@@ -16,7 +15,7 @@ From the [Docker documentation for CMD](https://docs.docker.com/engine/reference
 
 The first and second forms are Exec Form and are both parsed as JSON. The third form is Shell Form. Its command gets passed to `/bin/sh -c` by default.
 
-I'll cover the first and third forms, CMD exec and CMD shell, here. The second form, ENTRYPOINT default params, I'll cover in its own section.
+I'll cover the first and third forms, CMD exec and CMD shell, here. The second form, ENTRYPOINT default params, I'll cover in its own section below, __"ENTRYPOINT and CMD together"__.
 
 ## CMD Exec Form
 
@@ -31,19 +30,19 @@ CMD ["/bin/bash"]
 EOF
 ```
 
-Build the image
+Build the image.
 
 ```sh
 docker build -t cmd_exec .
 ```
 
-Run the image
+Run the image.
 
 ```sh
 docker run -it --rm cmd_exec
 ```
 
-Check that the shell is `bash`
+Check that the shell is `bash`.
 
 ```sh
 ps p $$
@@ -64,20 +63,20 @@ Start a new one but specify `dash` instead.
 docker run -it --rm cmd_exec /usr/bin/dash
 ```
 
-Check that the shell is now `dash`
+Check that the shell is now `dash`.
 
 ```sh
 ps p $$
 ```
 
-It's still PID 1
+It's still PID 1.
 
 ```
   PID TTY      STAT   TIME COMMAND
     1 pts/0    Ss     0:00 /usr/bin/dash
 ```
 
-Exit out of the container, and then delete the image and the Dockerfile
+Exit out of the container, and then delete the image and the Dockerfile.
 
 ```sh
 docker rmi cmd_exec
@@ -96,19 +95,19 @@ CMD /bin/bash
 EOF
 ```
 
-Build the image
+Build the image.
 
 ```sh
 docker build -t cmd_shell .
 ```
 
-Run the image
+Run the image.
 
 ```sh
 docker run -it --rm cmd_shell
 ```
 
-Check that the shell is `bash`
+Check that the shell is `bash`.
 
 ```sh
 ps p $$
@@ -121,13 +120,13 @@ Notice in the output that `bash` is **_NOT_** PID 1.
     9 pts/0    S      0:00 /bin/bash
 ```
 
-Take a look at all the running processes
+Take a look at all the running processes.
 
 ```sh
 ps a
 ```
 
-We can see in the out put that shell form CMD wraps it's executable in `/bin/sh -c`
+We can see in the out put that shell form CMD wraps it's executable in `/bin/sh -c`.
 
 ```
   PID TTY      STAT   TIME COMMAND
@@ -158,7 +157,7 @@ Interestingly, it's PID 1 when CMD is overridden
     8 pts/0    R+     0:00 ps a
 ```
 
-Exit out of the container, and then delete the image and the Dockerfile
+Exit out of the container, and then delete the image and the Dockerfile.
 
 ```sh
 docker rmi cmd_shell
@@ -177,19 +176,19 @@ CMD exec /bin/bash
 EOF
 ```
 
-Build the image
+Build the image.
 
 ```sh
 docker build -t cmd_shell_exec .
 ```
 
-Run the image
+Run the image.
 
 ```sh
 docker run -it --rm cmd_shell_exec
 ```
 
-Check that the shell is `bash`
+Check that the shell is `bash`.
 
 ```sh
 ps p $$
@@ -202,7 +201,7 @@ Notice in the output that `bash` _is_ PID 1. With `exec` we force `bash` to take
     1 pts/0    Ss     0:00 /bin/bash
 ```
 
-Exit out of the container, and then delete the image and the Dockerfile
+Exit out of the container, and then delete the image and the Dockerfile.
 
 ```sh
 docker rmi cmd_shell_exec
@@ -241,13 +240,13 @@ ENTRYPOINT ["/bin/bash", "-s", "foo", "bar"]
 EOF
 ```
 
-Build the image
+Build the image.
 
 ```sh
 docker build -t entrypoint_exec .
 ```
 
-Run the image
+Run the image.
 
 ```sh
 docker run -it --rm entrypoint_exec
@@ -273,7 +272,7 @@ echo $1 $2
 
 You should see `foo bar` as a result
 
-Exit out of the container, and start a new one with extra arguments
+Exit out of the container, and start a new one with extra arguments.
 
 ```sh
 docker run -it --rm entrypoint_exec ping pong
@@ -289,7 +288,7 @@ echo $1 $2 $3 $4
 foo bar ping pong
 ```
 
-Exit out of the container, and then delete the image and the Dockerfile
+Exit out of the container, and then delete the image and the Dockerfile.
 
 ```sh
 docker rmi entrypoint_exec
@@ -307,13 +306,13 @@ ENTRYPOINT /bin/bash -s foo bar
 EOF
 ```
 
-Build the image
+Build the image.
 
 ```sh
 docker build -t entrypoint_shell .
 ```
 
-Run the image
+Run the image.
 
 ```sh
 docker run -it --rm entrypoint_shell
@@ -342,9 +341,9 @@ See if there's any values passed into positional parameters with `bash -s`.
 echo $1 $2
 ```
 
-You should see `foo bar` as a result
+You should see `foo bar` as a result.
 
-Exit out of the container, and start a new one with extra arguments
+Exit out of the container, and start a new one with extra arguments.
 
 ```sh
 docker run -it --rm entrypoint_shell ping pong
@@ -362,7 +361,7 @@ And here we _don't_ get the additional parameters appended.
 foo bar
 ```
 
-Exit out of the container, and then delete the image and the Dockerfile
+Exit out of the container, and then delete the image and the Dockerfile.
 
 ```sh
 docker rmi entrypoint_shell
@@ -383,13 +382,13 @@ ENTRYPOINT exec /bin/bash -s foo bar
 EOF
 ```
 
-Build the image
+Build the image.
 
 ```sh
 docker build -t entrypoint_shell_exec .
 ```
 
-Run the image
+Run the image.
 
 ```sh
 docker run -it --rm entrypoint_shell_exec
@@ -401,7 +400,7 @@ Check what PID `bash` is running as.
 ps a
 ```
 
-And we can see that its PID is 1.
+And we can see that its PID is 1. We can also see that `-s foo bar` were all passed in as arguments, so no need to test that again.
 
 ```
   PID TTY      STAT   TIME COMMAND
@@ -409,16 +408,12 @@ And we can see that its PID is 1.
     9 pts/0    R+     0:00 ps a
 ```
 
-Exit out of the container, and then delete the image and the Dockerfile
+Exit out of the container, and then delete the image and the Dockerfile.
 
 ```sh
 docker rmi entrypoint_shell_exec
 rm ./Dockerfile
 ```
-
-
-
-
 
 # ENTRYPOINT and CMD together
 
