@@ -417,4 +417,114 @@ rm ./Dockerfile
 
 # ENTRYPOINT and CMD together
 
-### TODO
+When using ENTRYPOINT and CMD together, CMD acts as a way to supply default arguments to the executable and initial options/arguments supplied by ENTRYPOINT.
+
+This only appears to work with Exec Form.
+
+## Exec Form
+
+Build an Ubuntu image that runs `bash` with the ENTRYPOINT exec form. Add arguments with the CMD exec form.
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+ENTRYPOINT ["/bin/bash", "-s"]
+CMD ["foo", "bar"]
+EOF
+```
+
+Build the image.
+
+```sh
+docker build -t entrypoint_cmd_exec .
+```
+
+Run the image.
+
+```sh
+docker run -it --rm entrypoint_cmd_exec
+```
+
+See if there's any values passed into positional parameters via CMD's exec form.
+
+```sh
+echo $1 $2
+```
+
+You should see `foo bar` as a result.
+
+Exit out of the container, and start a new one but with different arguments.
+
+```sh
+docker run -it --rm entrypoint_cmd_exec ping pong
+```
+
+See what values were passed into the first two positional parameters.
+
+```sh
+echo $1 $2
+```
+
+```
+ping pong
+```
+
+So we see that the arguments supplied to `docker run` overrode the default ones supplied by the Dockerfile's CMD entry.
+
+Exit out of the container, and then delete the image and the Dockerfile.
+
+```sh
+docker rmi entrypoint_cmd_exec
+rm ./Dockerfile
+```
+
+## Shell Form
+
+Build an Ubuntu image that runs `bash` with the ENTRYPOINT shell form. Add arguments with the CMD shell form.
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+ENTRYPOINT /bin/bash -s
+CMD foo bar
+EOF
+```
+
+Build the image.
+
+```sh
+docker build -t entrypoint_shell_exec .
+```
+
+Run the image.
+
+```sh
+docker run -it --rm entrypoint_shell_exec
+```
+
+See if there's any values passed into positional parameters via CMD's exec form.
+
+```sh
+echo $1 $2
+```
+
+Well, there's nothing passed in.
+
+Exit out of the container, and start a new one but with supply arguments to `docker run`.
+
+```sh
+docker run -it --rm entrypoint_shell_exec ping pong
+```
+
+See what values were passed into the first two positional parameters.
+
+Still nothing.
+
+Exit out of the container, and then delete the image and the Dockerfile.
+
+```sh
+docker rmi entrypoint_shell_exec
+rm ./Dockerfile
+```
