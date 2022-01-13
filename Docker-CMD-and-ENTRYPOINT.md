@@ -1,4 +1,4 @@
-Quick memory jog for how CMD and ENTRYPOINT work whether alone or together
+Quick memory jog for how CMD and ENTRYPOINT wor alone and together
 
 
 # CMD
@@ -212,16 +212,211 @@ rm ./Dockerfile
 
 # ENTRYPOINT
 
-ENTRYPOINT's executable, unlike CMD, is _not_ overridable. __TODO:__ describe argument behavior
+ENTRYPOINT's executable, unlike CMD, is _not_ overridable. Its intended use is for creating containers that will be run as executables.
+
+Anything extra passed into `docker run` will be interpreted as extra arguments to the executable, and will be appended to any arguments given in the ENTRYPOINT forms.
+
+### ENTRYPOINT forms
+
+From the [Docker documentation for ENTRYPOINT](https://docs.docker.com/engine/reference/builder/#entrypoint):
+
+> ENTRYPOINT has two forms:
+>
+> The exec form, which is the preferred form:
+>
+> `ENTRYPOINT ["executable", "param1", "param2"]`
+>
+> The shell form:
+>
+> `ENTRYPOINT command param1 param2`
 
 ## ENTRYPOINT Exec Form
-__TODO__
+Build an Ubuntu image that runs `bash` with the exec form. It specifies the `-s` option to `bash` that will allow arguments to be loaded into positional variables.
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+ENTRYPOINT ["/bin/bash", "-s", "foo", "bar"]
+EOF
+```
+
+Build the image
+
+```sh
+docker build -t entrypoint_exec .
+```
+
+Run the image
+
+```sh
+docker run -it --rm entrypoint_exec
+```
+
+Check that `bash` is PID 1.
+
+```sh
+ps a
+```
+
+```
+  PID TTY      STAT   TIME COMMAND
+    1 pts/0    Ss     0:00 /bin/bash -s
+    9 pts/0    R+     0:00 ps a
+```
+
+See if there's any values passed into positional parameters with `bash -s`.
+
+```sh
+echo $1 $2
+```
+
+You should see `foo bar` as a result
+
+Exit out of the container, and start a new one with extra arguments
+
+```sh
+docker run -it --rm entrypoint_exec ping pong
+```
+
+Check the positional parameters to see that the new arguments were appended to the ones specifiend in the Dockerfile's ENTRYPOINT.
+
+```sh
+echo $1 $2 $3 $4
+```
+
+```
+foo bar ping pong
+```
+
+Exit out of the container, and then delete the image and the Dockerfile
+
+```sh
+docker rmi entrypoint_exec
+rm ./Dockerfile
+```
 
 ## ENTRYPOINT Shell Form
-__TODO__
+Build an Ubuntu image that runs `bash` with the shell form. It also specifies the `-s` option to `bash` that allows arguments to be loaded into positional variables.
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+ENTRYPOINT /bin/bash -s foo bar
+EOF
+```
+
+Build the image
+
+```sh
+docker build -t entrypoint_shell .
+```
+
+Run the image
+
+```sh
+docker run -it --rm entrypoint_shell
+```
+
+Check what PID `bash` is running as.
+
+```sh
+ps a
+```
+
+Here we can see that bash is running as a child of `/bin/sh -c` just like with CMD's shell format.
+
+```
+  PID TTY      STAT   TIME COMMAND
+    1 pts/0    Ss     0:00 /bin/sh -c /bin/bash -s foo bar
+    8 pts/0    S      0:00 /bin/bash -s foo bar
+   11 pts/0    R+     0:00 ps a
+```
+
+We'll work around this in the __"ENTRYPOINT Shell Form with `exec` usage"__ section below.
+
+See if there's any values passed into positional parameters with `bash -s`.
+
+```sh
+echo $1 $2
+```
+
+You should see `foo bar` as a result
+
+Exit out of the container, and start a new one with extra arguments
+
+```sh
+docker run -it --rm entrypoint_shell ping pong
+```
+
+Check the positional parameters to see that the new arguments were appended to the ones specifiend in the Dockerfile's ENTRYPOINT.
+
+```sh
+echo $1 $2 $3 $4
+```
+
+And here we _don't_ get the additional parameters appended.
+
+```
+foo bar
+```
+
+Exit out of the container, and then delete the image and the Dockerfile
+
+```sh
+docker rmi entrypoint_shell
+rm ./Dockerfile
+```
+
 
 ## ENTRYPOINT Shell Form with `exec` usage
-__TODO__
+Build an Ubuntu image that runs `bash` with the shell form. It also uses `exec` to have `bash` take over `/bin/sh -c`'s process (PID). 
+
+It also specifies the `-s` option to `bash` that allows arguments to be loaded into positional variables.
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+ENTRYPOINT exec /bin/bash -s foo bar
+EOF
+```
+
+Build the image
+
+```sh
+docker build -t entrypoint_shell_exec .
+```
+
+Run the image
+
+```sh
+docker run -it --rm entrypoint_shell_exec
+```
+
+Check what PID `bash` is running as.
+
+```sh
+ps a
+```
+
+And we can see that its PID is 1.
+
+```
+  PID TTY      STAT   TIME COMMAND
+    1 pts/0    Ss     0:00 /bin/bash -s foo bar
+    9 pts/0    R+     0:00 ps a
+```
+
+Exit out of the container, and then delete the image and the Dockerfile
+
+```sh
+docker rmi entrypoint_shell_exec
+rm ./Dockerfile
+```
+
+
 
 
 
