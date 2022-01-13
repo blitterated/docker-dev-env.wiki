@@ -65,6 +65,7 @@
   * [s6-overlay](https://github.com/just-containers/s6-overlay)
   * [S6 Made Easy, with the S6 Overlay](https://tutumcloud.wordpress.com/2015/05/20/s6-made-easy-with-the-s6-overlay/)
   * [Managing multi-process applications in containers using s6](https://kreuzwerker.de/en/post/managing-multi-process-applications-in-containers-using-s6)
+  * [Multiprocess Containers with S6 Overlay](https://www.tonysm.com/multiprocess-containers-with-s6-overlay/)
 
 * Installing man pages
   * [How to install man pages on Ubuntu Linux](https://www.cyberciti.biz/faq/how-to-add-install-man-pages-on-ubuntu-linux/)
