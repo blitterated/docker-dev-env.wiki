@@ -1,4 +1,4 @@
-This is based on experimentation to find out how to get manpages setup on a minimized Debian, Ubuntu, or Phusion container. I don't want to run `unminimize` and reinstall everything that was removed. I just want some manpages. The end result from these experiments will wind up in the `Dockerfile`.
+This is based on experimentation to find out how to get manpages setup on a minimized Debian, Ubuntu, or Phusion container. I don't want to run `unminimize` and reinstall everything that was removed. I just want some manpages. The end result from these experiments will wind up in a script called `provision.sh` that can be called from the `Dockerfile`.
 
 Always update the package list first. Otherwise you may not be able to find any packages while searching
 
