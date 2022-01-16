@@ -1,5 +1,7 @@
 These don't really belong anywhere. They're mostly just temporary notes. Mostly.
 
+They're called blits because I've moved a chunk of memory around.
+
 ## Quick test run commands
 
 ```sh
