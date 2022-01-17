@@ -11,7 +11,7 @@
 - Logging
   - possibly even with fake syslogng
 
-# Steps
+# S6 Overlay by itself in a container
 
 ## Create a Dockerfile that will download and install S6, and build it
 
@@ -176,6 +176,81 @@ Delete the container.
 docker rm s6_test
 ```
 
+## S6, Java, and Gradle Daemon
+
+Create a directory for this experiment and change into it.
+
+```sh
+mkdir docker-java && cd $_
+``` 
+
+Download the S6 installer from [here](https://github.com/just-containers/s6-overlay/releases).
+
+Ex.
+
+```sh
+curl -O https://github.com/just-containers/s6-overlay/releases/download/v2.2.0.3/s6-overlay-amd64-installer
+```
+
+Download the latest OpenJDK from [here](https://jdk.java.net).
+
+Ex.
+
+```sh
+curl -O https://download.java.net/java/GA/jdk17.0.1/2a2082e5a09d4267845be086888add4f/12/GPL/openjdk-17.0.1_linux-x64_bin.tar.gz
+```
+
+Extract the JDK into the directory. There should be a directory called something like `jdk-17.0.1` when it's done.
+
+```sh
+tar -zvxf openjdk-17.0.1_linux-x64_bin.tar.gz
+```
+
+Download the latest Gradle from [here](https://gradle.org/releases/). Not sure if this can be `curl`ed or not.
+
+Unzip Gradle.
+
+```sh
+unzip gradle-7.3.3-bin.zip
+```
+
+Tried to create an `/etc/environment` file with paths and variables needed for the JDK and Gradle. But it none of the changes would take. Turns out it is only "read on login, when the PAM stack is activated – specifically `pam_env.so`, which reads the file."
+
+```sh
+cat <<"EOF" > environment
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin:/opt/jdk-17.0.1/bin:/opt/jdk-17.0.1/db/bin:/opt/jdk-17.0.1/jre/bin:/opt/gradle-7.3.3/bin"
+J2SDKDIR="/opt/jdk-17.0.1"
+J2REDIR="/opt/jdk-17.0.1"
+JAVA_HOME="/opt/jdk-17.0.1"
+DERBY_HOME="/opt/jdk-17.0.1/db"
+EOF
+```
+
+Create a Dockerfile that copies and installs S6, copies the JDK over, and copies Gradle over as well.
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+RUN apt update && apt --yes upgrade
+
+COPY jdk-17.0.1 /opt/jdk-17.0.1
+COPY gradle-7.3.3 /opt/gradle-7.3.3
+COPY environment /etc/environment
+
+RUN chmod 544 /etc/environment
+
+WORKDIR /root
+COPY s6-overlay-amd64-installer s6-overlay-amd64-installer
+
+RUN chmod +x /root/s6-overlay-amd64-installer && \
+    /root/s6-overlay-amd64-installer /
+
+ENTRYPOINT ["/init"]
+EOF
+```
+
+
 # TODO
 
 - figure out how to shut down an S6 container.
@@ -200,3 +275,4 @@ docker rm s6_test
   - This flies in the face of Docker philosophy, but seems like it'd be beneficial for development.
   - May not have to do anything. "finish scripts" that call `s6-svscanctl` are optional and have to be explicitly written.
     - https://github.com/just-containers/s6-overlay#writing-an-optional-finish-script
+    - May need a finish script to prevent a service from restarting though.
