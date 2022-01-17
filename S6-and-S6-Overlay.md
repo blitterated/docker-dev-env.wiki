@@ -105,8 +105,8 @@ docker ps -a
 ```
 
 ```
-CONTAINER ID   IMAGE      COMMAND                  CREATED             STATUS                      PORTS     NAMES
-32039fb6f794   s6_ovrly   "/init"                  4 seconds ago       Up 3 seconds                          s6_test
+CONTAINER ID   IMAGE      COMMAND   CREATED         STATUS         PORTS     NAMES
+ee7182a481b8   s6_ovrly   "/init"   8 seconds ago   Up 7 seconds             s6_test
 ```
 
 That looks good. Now attach to it using `docker exec`. There's no running shell or console right now, so `docker attach` gives a blank and unresponsive terminal.
@@ -124,9 +124,9 @@ ps ax
 ```
   PID TTY      STAT   TIME COMMAND
     1 ?        Ss     0:00 s6-svscan -t0 /var/run/s6/services
-   40 ?        S      0:00 s6-supervise s6-fdholderd
-  181 pts/0    Ss     0:00 /bin/bash
-  194 pts/0    R+     0:00 ps ax -e
+   36 ?        S      0:00 s6-supervise s6-fdholderd
+  177 pts/0    Ss     0:00 /bin/bash
+  186 pts/0    R+     0:00 ps ax
 ```
 
 Looks good. Now exit out of the container.
@@ -135,7 +135,18 @@ Looks good. Now exit out of the container.
 exit
 ```
 
-This time the container will still be up and running, so it will have to be stopped explicitly.
+The container will still be up and running.
+
+```sh
+docker ps -a
+```
+
+```
+CONTAINER ID   IMAGE      COMMAND   CREATED              STATUS              PORTS     NAMES
+ee7182a481b8   s6_ovrly   "/init"   About a minute ago   Up About a minute             s6_test
+```
+
+It will have to be stopped explicitly.
 
 ```sh
 docker stop s6_test
@@ -148,10 +159,22 @@ docker ps -a
 ```
 
 ```
-CONTAINER ID   IMAGE      COMMAND   CREATED          STATUS                     PORTS     NAMES
-32039fb6f794   s6_ovrly   "/init"   14 minutes ago   Exited (0) 3 seconds ago             s6_test
+CONTAINER ID   IMAGE      COMMAND   CREATED              STATUS                     PORTS     NAMES
+ee7182a481b8   s6_ovrly   "/init"   About a minute ago   Exited (0) 4 seconds ago             s6_test
 ```
 
+If you want to restart, use `docker start`. Do not use the `--attach` switch as there's no console for it to attach to. You can use `docker exec -it` instead.
+
+```sh
+docker start s6_test
+docker exec -it s6_test /bin/bash
+```
+
+Delete the container.
+
+```sh
+docker rm s6_test
+```
 
 # TODO
 
