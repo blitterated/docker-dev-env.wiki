@@ -214,11 +214,13 @@ Unzip Gradle.
 unzip gradle-7.3.3-bin.zip
 ```
 
-Tried to create an `/etc/environment` file with paths and variables needed for the JDK and Gradle. But it none of the changes would take. Turns out it is only "read on login, when the PAM stack is activated – specifically `pam_env.so`, which reads the file."
+Tried to create an `/etc/environment` file with paths and variables needed for the JDK and Gradle. But it none of the changes would take. Turns out it is only "read on login, when the PAM stack is activated – specifically `pam_env.so`, which reads the file." See the [Best Answer here](https://itectec.com/superuser/how-to-reload-etc-environment-without-rebooting/)
+
+Instead, here's a `.bashrc` to copy into the container.
 
 ```sh
-cat <<"EOF" > environment
-PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin:/opt/jdk-17.0.1/bin:/opt/jdk-17.0.1/db/bin:/opt/jdk-17.0.1/jre/bin:/opt/gradle-7.3.3/bin"
+cat <<"EOF" > bashrc
+PATH="$PATH:/opt/jdk-17.0.1/bin:/opt/jdk-17.0.1/db/bin:/opt/jdk-17.0.1/jre/bin:/opt/gradle-7.3.3/bin"
 J2SDKDIR="/opt/jdk-17.0.1"
 J2REDIR="/opt/jdk-17.0.1"
 JAVA_HOME="/opt/jdk-17.0.1"
@@ -236,11 +238,11 @@ RUN apt update && apt --yes upgrade
 
 COPY jdk-17.0.1 /opt/jdk-17.0.1
 COPY gradle-7.3.3 /opt/gradle-7.3.3
-COPY environment /etc/environment
 
 RUN chmod 544 /etc/environment
 
 WORKDIR /root
+COPY bashrc .bashrc
 COPY s6-overlay-amd64-installer s6-overlay-amd64-installer
 
 RUN chmod +x /root/s6-overlay-amd64-installer && \
@@ -248,6 +250,83 @@ RUN chmod +x /root/s6-overlay-amd64-installer && \
 
 ENTRYPOINT ["/init"]
 EOF
+```
+
+Fire it up.
+
+```sh
+docker run -it --rm s6_java /bin/bash
+```
+
+Check the `java` version.
+
+```sh
+java --version
+```
+
+```
+openjdk 17.0.1 2021-10-19
+OpenJDK Runtime Environment (build 17.0.1+12-39)
+OpenJDK 64-Bit Server VM (build 17.0.1+12-39, mixed mode, sharing)
+```
+
+Check JAVA_HOME.
+
+```sh
+echo $JAVA_HOME
+```
+
+```
+/opt/jdk-17.0.1
+```
+
+Check the Java compiler version.
+
+
+```sh
+javac --version
+```
+
+```
+javac 17.0.1
+```
+
+Check the Gradle version.
+
+
+```sh
+gradle --version
+```
+
+```
+Welcome to Gradle 7.3.3!
+
+Here are the highlights of this release:
+ - Easily declare new test suites in Java projects
+ - Support for Java 17
+ - Support for Scala 3
+
+For more details see https://docs.gradle.org/7.3.3/release-notes.html
+
+
+------------------------------------------------------------
+Gradle 7.3.3
+------------------------------------------------------------
+
+Build time:   2021-12-22 12:37:54 UTC
+Revision:     6f556c80f945dc54b50e0be633da6c62dbe8dc71
+
+Kotlin:       1.5.31
+Groovy:       3.0.9
+Ant:          Apache Ant(TM) version 1.10.11 compiled on July 10 2021
+JVM:          17.0.1 (Oracle Corporation 17.0.1+12-39)
+OS:           Linux 5.10.76-linuxkit amd64
+```
+
+Exit the container.
+
+```sh
+exit
 ```
 
 
