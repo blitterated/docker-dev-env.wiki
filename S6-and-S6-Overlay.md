@@ -176,7 +176,7 @@ Delete the container.
 docker rm s6_test
 ```
 
-## S6, Java, and Gradle Daemon
+## S6, Java, and Gradle install and setup
 
 Create a directory for this experiment and change into it.
 
@@ -239,8 +239,6 @@ RUN apt update && apt --yes upgrade
 COPY jdk-17.0.1 /opt/jdk-17.0.1
 COPY gradle-7.3.3 /opt/gradle-7.3.3
 
-RUN chmod 544 /etc/environment
-
 WORKDIR /root
 COPY bashrc .bashrc
 COPY s6-overlay-amd64-installer s6-overlay-amd64-installer
@@ -250,6 +248,12 @@ RUN chmod +x /root/s6-overlay-amd64-installer && \
 
 ENTRYPOINT ["/init"]
 EOF
+```
+
+Build an image.
+
+```sh
+docker build -t s6_java .
 ```
 
 Fire it up.
@@ -327,7 +331,258 @@ Exit the container.
 
 ```sh
 exit
+``` 
+
+
+## Configure Gradle Daemon to run as a service under S6
+
+### Quick observation of no daemon running.
+
+Before we dig in to getting a Gradle Daemon running, take a look at what things look like when it's _not_ running.
+
+Start another container.
+
+```sh
+docker run -it --rm s6_java /bin/bash
 ```
+
+Check on the status of the Gradle Daemon.
+
+```sh
+gradle --status
+```
+
+You may see a lot of text since Gradle thinks it's running for the first time. But you should see the following message in there:
+
+```
+No Gradle daemons are running.
+```
+
+Exit the container.
+
+```sh
+exit
+```
+
+Delete the image. We'll create a new one below.
+
+```sh
+docker rmi s6_java
+```
+
+### Run the Gradle Daemon as an S6 supervised service
+
+Create a `run` file for S6 that starts the Gradle Daemon.
+
+```sh
+cat <<"EOF" > run
+#!/usr/bin/with-contenv execlineb
+gradle --daemon
+EOF
+```
+
+Create a `finish` file for S6 that stops the Gradle Daemon.
+
+```sh
+cat <<"EOF" > finish
+#!/usr/bin/with-contenv execlineb
+gradle --stop
+EOF
+```
+
+`execlineb` won't be able to see the changes to the system path made before with `.bashrc` since it's not in an interactive shell. The shell is also non-login, but that doesn't matter as much since `.bash_profile` calls `.bashrc` by default. Move the `PATH` and other variables into the Dockerfile with ENV.
+
+Update the Dockerfile so it copies  `run` and `finish` files into an S6 managed service directory, `/etc/services.d/gradle/`.
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+RUN apt update && apt --yes upgrade
+
+ENV PATH=$PATH:/opt/jdk-17.0.1/bin:/opt/jdk-17.0.1/db/bin:/opt/jdk-17.0.1/jre/bin:/opt/gradle-7.3.3/bin \
+    J2SDKDIR=/opt/jdk-17.0.1 \
+    J2REDIR=/opt/jdk-17.0.1 \
+    JAVA_HOME=/opt/jdk-17.0.1 \
+    DERBY_HOME=/opt/jdk-17.0.1/db
+
+COPY jdk-17.0.1 /opt/jdk-17.0.1
+COPY gradle-7.3.3 /opt/gradle-7.3.3
+
+WORKDIR /root
+COPY s6-overlay-amd64-installer s6-overlay-amd64-installer
+
+RUN chmod +x /root/s6-overlay-amd64-installer && \
+    /root/s6-overlay-amd64-installer /
+
+COPY run /etc/services.d/gradle/run
+COPY finish /etc/services.d/gradle/finish
+
+ENTRYPOINT ["/init"]
+EOF
+```
+
+Build an image.
+
+```sh
+docker build -t s6_gradle .
+```
+
+Fire it up.
+
+```sh
+docker run -it --rm s6_gradle /bin/bash
+```
+
+Ugh, currently the S6 goes into a loop starting and stopping Gradle Daemons over and over.
+
+# Failed approaches missing with-contenv
+
+Each case here was mooted because the `run` file's hashbang was
+
+```
+#!/usr/bin/execlineb
+```
+
+instead of 
+
+```
+#!/usr/bin/with-contenv execlineb
+```
+
+## The .bashrc version
+
+Update the Dockerfile so it copies the `run` and `finish` files into an S6 managed service directory, `/etc/services.d/gradle/`.
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+RUN apt update && apt --yes upgrade
+
+COPY jdk-17.0.1 /opt/jdk-17.0.1
+COPY gradle-7.3.3 /opt/gradle-7.3.3
+
+COPY run /etc/services.d/gradle/run
+COPY finish /etc/services.d/gradle/finish
+
+WORKDIR /root
+COPY bashrc .bashrc
+COPY s6-overlay-amd64-installer s6-overlay-amd64-installer
+
+RUN chmod +x /root/s6-overlay-amd64-installer && \
+    /root/s6-overlay-amd64-installer /
+
+ENTRYPOINT ["/init"]
+EOF
+```
+
+### Why can't execlineb see my system path?
+
+`run` script:
+
+```
+#!/usr/bin/execlineb
+gradle --daemon
+```
+
+S6 reports:
+
+```
+execlineb: fatal: unable to exec gradle: No such file or directory
+```
+
+`run` script with explicit path to gradle:
+
+```
+#!/usr/bin/execlineb
+/opt/gradle-7.3.3/bin/gradle --daemon
+```
+
+```
+ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.
+
+Please set the JAVA_HOME variable in your environment to match the
+location of your Java installation.
+```
+
+It's because the `PATH` is set in `.bashrc`
+
+
+## The /etc/profile.d version
+
+`execlineb` won't be able to see the changes to the system path made before with `.bashrc` since it's not in an interactive shell. The shell is also non-login, but that doesn't matter as much since `.bash_profile` calls `.bashrc` by default. Move the `PATH` and other variables into file to be dropped in `/etc/profile.d`
+
+```sh
+cat <<"EOF" > java_paths_and_env_vars.sh
+PATH="$PATH:/opt/jdk-17.0.1/bin:/opt/jdk-17.0.1/db/bin:/opt/jdk-17.0.1/jre/bin:/opt/gradle-7.3.3/bin"
+J2SDKDIR="/opt/jdk-17.0.1"
+J2REDIR="/opt/jdk-17.0.1"
+JAVA_HOME="/opt/jdk-17.0.1"
+DERBY_HOME="/opt/jdk-17.0.1/db"
+EOF
+```
+
+Update the Dockerfile so it copies the `java_paths_and_env_vars.sh` into the `/etc/profile.d/` directory. Also copy the `run` and `finish` files into an S6 managed service directory, `/etc/services.d/gradle/`.
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+RUN apt update && apt --yes upgrade
+
+COPY jdk-17.0.1 /opt/jdk-17.0.1
+COPY gradle-7.3.3 /opt/gradle-7.3.3
+
+COPY java_paths_and_env_vars.sh /etc/profile.d/java_paths_and_env_vars.sh
+COPY run /etc/services.d/gradle/run
+COPY finish /etc/services.d/gradle/finish
+
+WORKDIR /root
+COPY s6-overlay-amd64-installer s6-overlay-amd64-installer
+
+RUN chmod +x /root/s6-overlay-amd64-installer && \
+    /root/s6-overlay-amd64-installer /
+
+ENTRYPOINT ["/init"]
+EOF
+```
+
+## The Dockerfile ENV version
+
+`execlineb` won't be able to see the changes to the system path made before with `.bashrc` since it's not in an interactive shell. The shell is also non-login, but that doesn't matter as much since `.bash_profile` calls `.bashrc` by default. Move the `PATH` and other variables into the Dockerfile with ENV.
+
+Update the Dockerfile so it copies  `run` and `finish` files into an S6 managed service directory, `/etc/services.d/gradle/`.
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+RUN apt update && apt --yes upgrade
+
+ENV PATH=$PATH:/opt/jdk-17.0.1/bin:/opt/jdk-17.0.1/db/bin:/opt/jdk-17.0.1/jre/bin:/opt/gradle-7.3.3/bin \
+    J2SDKDIR=/opt/jdk-17.0.1 \
+    J2REDIR=/opt/jdk-17.0.1 \
+    JAVA_HOME=/opt/jdk-17.0.1 \
+    DERBY_HOME=/opt/jdk-17.0.1/db
+
+COPY jdk-17.0.1 /opt/jdk-17.0.1
+COPY gradle-7.3.3 /opt/gradle-7.3.3
+
+COPY run /etc/services.d/gradle/run
+COPY finish /etc/services.d/gradle/finish
+
+WORKDIR /root
+COPY s6-overlay-amd64-installer s6-overlay-amd64-installer
+
+RUN chmod +x /root/s6-overlay-amd64-installer && \
+    /root/s6-overlay-amd64-installer /
+
+ENTRYPOINT ["/init"]
+EOF
+```
+
+
 
 
 # TODO
@@ -337,13 +592,19 @@ exit
       - This won't work if the Dockerfile uses shell mode for CMD or ENTRYPOINT. The `/bin/sh -c` wrapper process won't pass along the SIGTERM signal.
   - `ctrl-d` inside the container should work.
 
-- figure out how to prevent a service from restarting. Here's two ways:
+- figure out how to prevent a service from restarting. Here's a few ways:
     - [`s6-svc -O`](http://skarnet.org/software/s6/s6-svc.html)
 
         > -O : mark the service to run once at most. iow: do not restart the supervised process when it dies. If it is down when the command is received, do not even start it.
+        
     - [A finish script exiting with exit code 125](http://skarnet.org/software/s6/servicedir.html)
 
         > If the finish script exits 125, then s6-supervise interprets this as a permanent failure for the service, and does not restart it, as if an s6-svc -O command had been sent.
+
+    - [`/etc/s6-overlay/s6-rc.d`](https://github.com/just-containers/s6-overlay#writing-a-service-script)
+
+        > The new way is to make an `s6-rc` source definition directory in the /etc/s6-overlay/s6-rc.d directory, and add the name of that directory to the user bundle, i.e. create an empty file with the same name in the `/etc/s6-overlay/s6-rc.d/user/contents.d` directory. Note that you can define longruns, i.e. daemons that will get supervised by s6 just like with the `/etc/services.d` method, but also oneshots, i.e. programs that will run once and exit.
+
 - Test that services are running after starting/stopping container
   - cron a script to run every 3 seconds printing out a line from "99 bottles of beer." 
     - store the current value in an environment variable.
