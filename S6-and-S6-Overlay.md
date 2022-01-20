@@ -372,12 +372,12 @@ docker rmi s6_java
 
 ### Run the Gradle Daemon as an S6 supervised service
 
-Create a `run` file for S6 that starts the Gradle Daemon.
+Create a `run` file for S6 that starts the Gradle Daemon. Note that `--foreground` needs to be used instead of `--daemon` because the latter will exit as soon as the daemon process is launched in the background. This causes S6 to think the service went down, and it will run the `finish` script and then try to restart with `run`. This results in an endless loop.
 
 ```sh
 cat <<"EOF" > run
 #!/usr/bin/with-contenv execlineb
-gradle --daemon
+gradle --foreground
 EOF
 ```
 
@@ -434,7 +434,48 @@ Fire it up.
 docker run -it --rm s6_gradle /bin/bash
 ```
 
-Ugh, currently the S6 goes into a loop starting and stopping Gradle Daemons over and over.
+Now check on the Gradle Daemon.
+
+```sh
+gradle --status
+```
+
+It lives!
+
+```
+   PID STATUS   INFO
+   181 IDLE     7.3.3
+```
+
+If you manually stop it, S6 will restart it unless you tell it to do otherwise.
+
+```sh
+gradle --stop
+```
+
+Well, there's a little bit of a race condition with output to STDOUT, but it works.
+
+```
+Daemon is stopping immediately stop command received
+Stopping Daemon(s)
+1 Daemon stopped
+root@cfd395e841be:~# No Gradle daemons are running.
+Daemon server started.
+```
+
+One more status check.
+
+```sh
+gradle --status
+```
+
+```
+   PID STATUS   INFO
+   354 IDLE     7.3.3
+   181 STOPPED  (stop command received)
+```
+
+__NEXT:__ how to stop S6 from restarting the daemon
 
 # Failed approaches missing with-contenv
 
