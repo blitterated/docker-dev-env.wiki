@@ -62,11 +62,19 @@
   * [Container cannot connect to Upstart #1024](https://github.com/moby/moby/issues/1024#)
 
 ### S6
-* [s6](https://skarnet.org/software/s6/index.html)
-* [s6-overlay](https://github.com/just-containers/s6-overlay)
-* [S6 Made Easy, with the S6 Overlay](https://tutumcloud.wordpress.com/2015/05/20/s6-made-easy-with-the-s6-overlay/)
-* [Managing multi-process applications in containers using s6](https://kreuzwerker.de/en/post/managing-multi-process-applications-in-containers-using-s6)
-* [Multiprocess Containers with S6 Overlay](https://www.tonysm.com/multiprocess-containers-with-s6-overlay/)
+* S6 Documentation
+  * [S6](https://skarnet.org/software/s6/index.html)
+  * [Service directories](http://skarnet.org/software/s6/servicedir.html)
+  * [The s6-svc program](http://skarnet.org/software/s6/s6-svc.html)
+* S6 Overlay Documentation
+  * [s6-overlay](https://github.com/just-containers/s6-overlay)
+* Trouble shooting
+  * [Accessing environment variables from within scripts](https://github.com/just-containers/s6-overlay/issues/46)
+* Basics articles
+  * [Basic setup for s6 and s6-overlay in Docker](http://www.greg-gilbert.com/2017/05/basic-setup-for-s6-and-s6-overlay-in-docker/)
+  * [S6 Made Easy, with the S6 Overlay](https://tutumcloud.wordpress.com/2015/05/20/s6-made-easy-with-the-s6-overlay/)
+  * [Managing multi-process applications in containers using s6](https://kreuzwerker.de/en/post/managing-multi-process-applications-in-containers-using-s6)
+  * [Multiprocess Containers with S6 Overlay](https://www.tonysm.com/multiprocess-containers-with-s6-overlay/)
 
 ### Installing man pages
 * [How to install man pages on Ubuntu Linux](https://www.cyberciti.biz/faq/how-to-add-install-man-pages-on-ubuntu-linux/)
