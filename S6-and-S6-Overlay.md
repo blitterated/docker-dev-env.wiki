@@ -178,7 +178,7 @@ docker rm s6_test
 
 ## Introducing the Beer Daemon
 
-It has a three second delay to allow the container to get itself in order, and then every second it tells us how many bottles of beer are left on the wall. It will also trap SIGTERM, and exit appropriately.
+It has a three second delay to allow the container to get itself in order, and then every second it tells us how many bottles of beer are left on the wall. It will also trap SIGTERM, and exit appropriately. To help approximate a real daemon, all output is logged to STDERR.
 
 ```
 cat <<"EOF" > beer.sh
