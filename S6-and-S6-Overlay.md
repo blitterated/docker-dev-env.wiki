@@ -231,10 +231,7 @@ S6 uses the `/etc/services.d/` directory for managing services. Each subdirector
 
 #### Create a `run` script for S6 that starts the Beer Daemon. 
 
-VERIFY THE FOLLOWING:
-The `run` script will need to `exec` into `beer.sh` so that the Beer Daemon can take on it's PID. Otherwise `run` becomes the parent process of `beer.sh`, and that screws up the supervision because signals will not get passed down the chain properly.
-
-We'll also need to chain from `with-contenv` into the runtime, `execlineb`, in the `run` script code in order for `beer.sh` to be able to "see" the value of the `BOTTLES` environment variable. S6 cleans the environment by default before starting services, and `with-contenv` brings it all back. 
+We'll need to chain from `with-contenv` into the runtime, `execlineb`, in the `run` script code in order for `beer.sh` to be able to "see" the value of the `BOTTLES` environment variable. S6 cleans the environment by default before starting services, and `with-contenv` brings it all back. 
 
 See [here](https://github.com/just-containers/s6-overlay/issues/46#issuecomment-97331642) for a committer's recommendation to use `with-contentenv` in reply to a user's issue with environment variable visibility in the `run` script.
 
@@ -245,7 +242,7 @@ Another committer wrote the following about `with-contentenv` in an [article abo
 ```sh
 cat <<"EOF" > run
 #!/usr/bin/with-contenv execlineb
-exec beer.sh
+beer.sh
 EOF
 ```
 
