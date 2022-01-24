@@ -176,21 +176,42 @@ Delete the container.
 docker rm s6_test
 ```
 
-## Configure the Beer Daemon to run under S6
+## Introducing the Beer Daemon
 
-Here's an implementation of the Beer Daemon.
+It has a three second delay to allow the container to get itself in order, and then every second it tells us how many bottles of beer are left on the wall. It will also trap SIGTERM, and exit appropriately.
 
 ```
 cat <<"EOF" > beer.sh
+#!/bin/sh
+# echo out to STDERR
 errcho () {
-	echo $@ >&2
+  echo $@ >&2
 }
 
-sleep 3
+# set up a handler for TERM signal
+cut_off () {
+  errcho "WHADDYA MEAN I'M CUT OFF?"
+  exit 0
+}
 
-for i in $(seq 99 0)
+trap cut_off TERM
+
+# Wait for other services to start, but don't block signals.
+for i in $(seq 1 3)
 do
-  errcho "**CRASH!** $i bottles of beer on the wall, $i bottles of beer..."
+  sleep 1
+done
+
+# Drink!
+for i in $(seq -s ' ' $BOTTLES 0)
+do
+  case "$i" in
+    1) NUM_BOTTLES="1 bottle" ;;
+    0) NUM_BOTTLES="No more bottles" ;;
+    *) NUM_BOTTLES="$i bottles" ;;
+  esac
+
+  echo "**CRASH!** $NUM_BOTTLES of beer on the wall, $NUM_BOTTLES of beer..."
   sleep 1
 done
 
@@ -198,7 +219,97 @@ exit 0
 EOF
 ```
 
-It has a three second delay to allow the container to get itself in order, and then every second it tells us how many bottles of beer are left on the wall.
+Make it executable.
+
+```sh
+chmod +x beer.sh
+```
+
+## Configure the Beer Daemon to run under S6 with the services.d method
+
+S6 uses the `/etc/services.d/` directory for managing services. Each subdirectory is a service, and requires a `run` and `finish` script.
+
+#### Create a `run` script for S6 that starts the Beer Daemon. 
+
+VERIFY THE FOLLOWING:
+The `run` script will need to `exec` into `beer.sh` so that the Beer Daemon can take on it's PID. Otherwise `run` becomes the parent process of `beer.sh`, and that screws up the supervision because signals will not get passed down the chain properly.
+
+We'll also need to chain from `with-contenv` into the runtime, `execlineb`, in the `run` script code in order for `beer.sh` to be able to "see" the value of the `BOTTLES` environment variable. S6 cleans the environment by default before starting services, and `with-contenv` brings it all back. 
+
+See [here](https://github.com/just-containers/s6-overlay/issues/46#issuecomment-97331642) for a committer's recommendation to use `with-contentenv` in reply to a user's issue with environment variable visibility in the `run` script.
+
+Another committer wrote the following about `with-contentenv` in an [article about S6](https://tutumcloud.wordpress.com/2015/05/20/s6-made):
+
+> Each service is started with a completely blank environment, and it’s up to you to setup the environment variables. When the container starts up, all the environment variables are saved to /var/run/s6/container_environment/. The s6-overlay has a script to re-import all of those environment variables – with-contenv. It loads the environment variables, then chainloads into another program – so I recommend just including it in your run script’s shebang (#!) line
+
+```sh
+cat <<"EOF" > run
+#!/usr/bin/with-contenv execlineb
+exec beer.sh
+EOF
+```
+
+#### Create a `finish` file to shut the Beer Daemon down.
+
+The example here is pretty contrived with `beer.sh` trapping SIGTERM, and the `finish` script printing out a quick message that it's done.
+
+```sh
+cat <<"EOF" > finish
+#!/usr/bin/with-contenv execlineb
+echo You don't have to go home, but you can't stay here!
+EOF
+```
+
+#### Create and build the image
+
+The Dockerfile does the following:
+
+- copies `beer.sh` over into `/opt/beer/`
+- copies `run` and `finish` into `/etc/services.d/beer`
+
+It also supplies the container with a number of bottles of beer to start with in the BOTTLES environment variable
+
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+RUN apt update && apt --yes upgrade && \
+    apt install --yes tar gzip
+
+ADD https://github.com/just-containers/s6-overlay/releases/download/v2.2.0.3/s6-overlay-amd64-installer /tmp/
+
+RUN chmod +x /tmp/s6-overlay-amd64-installer && \
+    /tmp/s6-overlay-amd64-installer /
+
+COPY run /etc/services.d/beer/run
+COPY finish /etc/services.d/beer/finish
+COPY beer.sh /opt/beer/beer.sh
+
+ENV PATH=$PATH:/opt/beer \
+    BOTTLES=20
+
+ENTRYPOINT ["/init"]
+EOF
+```
+
+Build the image.
+
+```sh
+docker build -t s6_beer .
+```
+
+#### Observe the flow of beer
+
+Run a container.
+
+```sh
+docker run -it --rm s6_beer /bin/bash
+```
+
+
+
+
 
 
 # TODO
