@@ -16,7 +16,35 @@ docker run -it --rm --init dde bash
 ```
 
 
-## Running Additional Processes in Container
+## Common dev commands
+
+#### Build the image
+
+```sh
+docker build -t dde .
+```
+
+#### Run the image
+
+```sh
+docker run -it --rm --init dde /bin/bash
+```
+
+#### Remove the image
+
+```sh
+docker rmi dde
+```
+
+
+## clone the wiki
+
+```sh
+git clone git@ghblit:blitterated/docker_dev_env.wiki.git
+```
+
+## Running Additional Processes in a Container
+
 ### Phusion suggestions
 - syslog
 - cron
@@ -32,8 +60,8 @@ docker run -it --rm --init dde bash
 - setuser - not sure about this one
 
 
-
 ## List a package's dependencies with apt
+
 [Ask Ubuntu: How to list dependent packages (reverse dependencies)?](https://askubuntu.com/questions/128524/how-to-list-dependent-packages-reverse-dependencies)
 
 ```sh
@@ -44,13 +72,7 @@ apt-cache rdepends --installed packagename | tail --lines=+3 | sort
 apt list --installed
 ```
 
-## clone the wiki
-
-```sh
-git clone git@ghblit:blitterated/docker_dev_env.wiki.git
-```
-
-## Zoom with dev using Docker for dev env
+## Notes from Zoom call with dev using Docker for dev env
 
 - JetBrains (RubyMine) works directly with Docker
 - Uses Docker Compose
@@ -88,6 +110,7 @@ git clone git@ghblit:blitterated/docker_dev_env.wiki.git
         # tmp:
       ```
 
+
 ## JAremko's repositories, ideas, and software used
 
 He does cool stuff with tmux, openrc, sshd, mosh, etc.
@@ -107,33 +130,34 @@ He does cool stuff with tmux, openrc, sshd, mosh, etc.
      * Has `tmux`, but doesn't appear to run it on container startup.
   * [Mosh mobile shell](https://mosh.org/)
 
+## Should a run script 'exec' into an executable?
 
-## Common dev commands
+Should run scripts use `exec` or not?
 
-#### Build the image
-
-```sh
-docker build -t dde .
+```
+#!/usr/bin/with-contenv execlineb
+exec gradle --foreground
 ```
 
-#### Run the image
+vs.
 
-```sh
-docker run -it --rm --init dde /bin/bash
+```
+#!/usr/bin/with-contenv execlineb
+gradle --foreground
 ```
 
-#### Remove the image
+Here's info about the `run` script from the S6 [Service directories](http://skarnet.org/software/s6/servicedir.html) documentation.
 
-```sh
-docker rmi dde
-```
+>An executable file named run. It can be any executable file (such as a binary file or a link to any other executable file), but most of the time it will be a script, called run script. This file is the most important one in your service directory: it contains the commands that will setup and run your foo service. It is forked and executed by s6-supervise every time the service must be started, i.e. normally when s6-supervise starts, and whenever the service goes down when it is supposed to be up.
 
+Here's info about the `finish` script from the S6 [Service directories](http://skarnet.org/software/s6/servicedir.html)  documentation.
+
+>An optional executable file named finish. Like run, it can be any executable file. This finish script, if present, is executed everytime the run script dies. Generally, its main purpose is to clean up non-volatile data such as the filesystem after the supervised process has been killed. If the foo service is supposed to be up, foo/run is restarted after foo/finish dies.
+
+[Counterpoint available here](http://www.greg-gilbert.com/2017/05/basic-setup-for-s6-and-s6-overlay-in-docker/), but there's not much in the way of premises. The author just doesn't like that the `run` script process is the parent of the service process.
 
 ## TODO
 
-- tmux in container
-  - run tmux instead of bash on cmd line?
-  - docker attach
 - s6-overlay
   - preventing shutdown of container
   - logging
@@ -141,4 +165,5 @@ docker rmi dde
 	- provision.sh doesn't need to install sed
 	- final docker run line appears truncated
 	- should provide instructions for using default Ubuntu image instead
-
+- Investigate JAremko's ideas above
+- Investigate [CRIU](https://criu.org/Main_Page) and [critmux](https://github.com/jpetazzo/critmux)
