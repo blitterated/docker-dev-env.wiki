@@ -71,10 +71,21 @@
 * Trouble shooting
   * [Accessing environment variables from within scripts](https://github.com/just-containers/s6-overlay/issues/46)
 * Basics articles
-  * [Basic setup for s6 and s6-overlay in Docker](http://www.greg-gilbert.com/2017/05/basic-setup-for-s6-and-s6-overlay-in-docker/)
   * [S6 Made Easy, with the S6 Overlay](https://tutumcloud.wordpress.com/2015/05/20/s6-made-easy-with-the-s6-overlay/)
-  * [Managing multi-process applications in containers using s6](https://kreuzwerker.de/en/post/managing-multi-process-applications-in-containers-using-s6)
+     * [Docker and S6 – My New Favorite Process Supervisor](https://tutumcloud.wordpress.com/2014/12/02/docker-and-s6-my-new-favorite-process-supervisor/)
+     * [The 5 Most Important Things I’ve Learned From Using Docker](https://tutumcloud.wordpress.com/2014/10/28/the-5-most-important-things-ive-learned-from-using-docker/)
+  * [Basic setup for s6 and s6-overlay in Docker](http://www.greg-gilbert.com/2017/05/basic-setup-for-s6-and-s6-overlay-in-docker/)  * [Managing multi-process applications in containers using s6](https://kreuzwerker.de/en/post/managing-multi-process-applications-in-containers-using-s6)
   * [Multiprocess Containers with S6 Overlay](https://www.tonysm.com/multiprocess-containers-with-s6-overlay/)
+
+### Execline
+* [The execlineb program](https://skarnet.org/software/execline/execlineb.html)
+* [Getting Started with Execline Scripting](https://danyspin97.org/blog/getting-started-with-execline-scripting/)
+* [Execline 101](http://www.troubleshooters.com/linux/execline.htm)
+* System Path and other Environment Variables
+   * [Accessing environment variables from within scripts](https://github.com/just-containers/s6-overlay/issues/46)
+   * [Execline 101 - Command Line Arguments](http://www.troubleshooters.com/linux/execline.htm#cmdargs)
+   * [SE: Add a path in $PATH globally for every user](https://unix.stackexchange.com/questions/104727/add-a-path-in-path-globally-for-every-user)
+   * [SE: What do the scripts in /etc/profile.d do?](https://unix.stackexchange.com/questions/64258/what-do-the-scripts-in-etc-profile-d-do)
 
 ### Installing man pages
 * [How to install man pages on Ubuntu Linux](https://www.cyberciti.biz/faq/how-to-add-install-man-pages-on-ubuntu-linux/)
