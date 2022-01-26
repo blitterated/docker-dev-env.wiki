@@ -203,7 +203,7 @@ do
 done
 
 # Drink!
-for i in $(seq -s ' ' $BOTTLES 0)
+for i in $(seq -s ' ' $BOTTLES -1 0)
 do
   case "$i" in
     1) NUM_BOTTLES="1 bottle" ;;
@@ -211,7 +211,7 @@ do
     *) NUM_BOTTLES="$i bottles" ;;
   esac
 
-  echo "**CRASH!** $NUM_BOTTLES of beer on the wall, $NUM_BOTTLES of beer..."
+  errcho "**CRASH!** $NUM_BOTTLES of beer on the wall, $NUM_BOTTLES of beer..."
   sleep 1
 done
 
@@ -223,6 +223,44 @@ Make it executable.
 
 ```sh
 chmod +x beer.sh
+```
+
+Here's a quick way to test.
+
+```sh
+BOTTLES=99 ./beer.sh &
+```
+
+The `&` above will run it in the background and print out a PID. Use that PID to shut it down.
+
+```
+[1] 51078
+```
+
+```sh
+kill 51078
+```
+
+Due to race conditions with the processes in the terminal, things may look a little garbled.
+
+```
+$ BOTTLES=99 ./beer.sh &
+[1] 51078
+$ **CRASH!** 99 bottles of beer on the wall, 99 bottles of beer...
+**CRASH!** 98 bottles of beer on the wall, 98 bottles of beer...
+**CRASH!** 97 bottles of beer on the wall, 97 bottles of beer...
+**CRASH!** 96 bottles of beer on the wall, 96 bottles of beer...
+kill**CRASH!** 95 bottles of beer on the wall, 95 bottles of beer...
+ **CRASH!** 94 bottles of beer on the wall, 94 bottles of beer...
+**CRASH!** 93 bottles of beer on the wall, 93 bottles of beer...
+5**CRASH!** 92 bottles of beer on the wall, 92 bottles of beer...
+10**CRASH!** 91 bottles of beer on the wall, 91 bottles of beer...
+78**CRASH!** 90 bottles of beer on the wall, 90 bottles of beer...
+
+$ WHADDYA MEAN I'M CUT OFF?
+
+[1]+  Done                    BOTTLES=99 ./beer.sh
+$
 ```
 
 ## Configure the Beer Daemon to run under S6 with the services.d method
@@ -304,10 +342,35 @@ Run a container.
 docker run -it --rm s6_beer /bin/bash
 ```
 
+The output looks good. `Ctrl-D` was pressed just after 15 bottles to initiate shutdown of the container. We can see that the 
 
-
-
-
+```
+$ docker run -it --rm s6_beer /bin/bash
+[s6-init] making user provided files available at /var/run/s6/etc...exited 0.
+[s6-init] ensuring user provided files have correct perms...exited 0.
+[fix-attrs.d] applying ownership & permissions fixes...
+[fix-attrs.d] done.
+[cont-init.d] executing container initialization scripts...
+[cont-init.d] done.
+[services.d] starting services
+[services.d] done.
+root@8e9a13109fd9:/# **CRASH!** 20 bottles of beer on the wall, 20 bottles of beer...
+**CRASH!** 19 bottles of beer on the wall, 19 bottles of beer...
+**CRASH!** 18 bottles of beer on the wall, 18 bottles of beer...
+**CRASH!** 17 bottles of beer on the wall, 17 bottles of beer...
+**CRASH!** 16 bottles of beer on the wall, 16 bottles of beer...
+**CRASH!** 15 bottles of beer on the wall, 15 bottles of beer...
+exit
+[cmd] /bin/bash exited 0
+[cont-finish.d] executing container finish scripts...
+[cont-finish.d] done.
+[s6-finish] waiting for services.
+WHADDYA MEAN I'M CUT OFF?
+You don't have to go home, but you can't stay here!
+[s6-finish] sending all processes the TERM signal.
+[s6-finish] sending all processes the KILL signal and exiting.
+$
+```
 
 # TODO
 
