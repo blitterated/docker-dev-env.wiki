@@ -342,7 +342,7 @@ Run a container.
 docker run -it --rm s6_beer /bin/bash
 ```
 
-The output looks good. `Ctrl-D` was pressed just after 15 bottles to initiate shutdown of the container. We can see that the 
+The output looks good. `Ctrl-D` was pressed just after 15 bottles to initiate shutdown of the container. We can see that the beer daemon printed out its countdown, then its TERM trap fired off in protest, and the `finally` script gave its response.
 
 ```
 $ docker run -it --rm s6_beer /bin/bash
