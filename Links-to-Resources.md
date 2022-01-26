@@ -74,7 +74,8 @@
   * [S6 Made Easy, with the S6 Overlay](https://tutumcloud.wordpress.com/2015/05/20/s6-made-easy-with-the-s6-overlay/)
      * [Docker and S6 – My New Favorite Process Supervisor](https://tutumcloud.wordpress.com/2014/12/02/docker-and-s6-my-new-favorite-process-supervisor/)
      * [The 5 Most Important Things I’ve Learned From Using Docker](https://tutumcloud.wordpress.com/2014/10/28/the-5-most-important-things-ive-learned-from-using-docker/)
-  * [Basic setup for s6 and s6-overlay in Docker](http://www.greg-gilbert.com/2017/05/basic-setup-for-s6-and-s6-overlay-in-docker/)  * [Managing multi-process applications in containers using s6](https://kreuzwerker.de/en/post/managing-multi-process-applications-in-containers-using-s6)
+  * [Basic setup for s6 and s6-overlay in Docker](http://www.greg-gilbert.com/2017/05/basic-setup-for-s6-and-s6-overlay-in-docker/)
+  * [Managing multi-process applications in containers using s6](https://kreuzwerker.de/en/post/managing-multi-process-applications-in-containers-using-s6)
   * [Multiprocess Containers with S6 Overlay](https://www.tonysm.com/multiprocess-containers-with-s6-overlay/)
 
 ### Execline
