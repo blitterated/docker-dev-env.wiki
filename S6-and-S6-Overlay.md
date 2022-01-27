@@ -176,7 +176,7 @@ Delete the container.
 docker rm s6_test
 ```
 
-## Introducing the Beer Daemon
+# Introducing the Beer Daemon
 
 It has a three second delay to allow the container to get itself in order, and then every second it tells us how many bottles of beer are left on the wall. It will also trap SIGTERM, and exit appropriately. To help approximate a real daemon, all output is logged to STDERR.
 
@@ -262,6 +262,8 @@ $ WHADDYA MEAN I'M CUT OFF?
 [1]+  Done                    BOTTLES=99 ./beer.sh
 $
 ```
+
+# S6 Overlay managing a service in a container
 
 ## Configure the Beer Daemon to run under S6 with the services.d method
 
@@ -372,6 +374,72 @@ You don't have to go home, but you can't stay here!
 $
 ```
 
+Let's take a look at s6 reloading the daemon once it's run its course. Fire up a container, but change the default number of bottles to 3.
+
+```sh
+docker run -it --rm --env BOTTLES=3 s6_beer /bin/bash
+```
+
+In the results, we can see that the finish script runs, and then the supervisor starts the daemon again with the run script.
+
+```
+[s6-init] making user provided files available at /var/run/s6/etc...exited 0.
+[s6-init] ensuring user provided files have correct perms...exited 0.
+[fix-attrs.d] applying ownership & permissions fixes...
+[fix-attrs.d] done.
+[cont-init.d] executing container initialization scripts...
+[cont-init.d] done.
+[services.d] starting services
+[services.d] done.
+root@7472a4c2ec78:/# **CRASH!** 3 bottles of beer on the wall, 3 bottles of beer...
+**CRASH!** 2 bottles of beer on the wall, 2 bottles of beer...
+**CRASH!** 1 bottle of beer on the wall, 1 bottle of beer...
+**CRASH!** No more bottles of beer on the wall, No more bottles of beer...
+You don't have to go home, but you can't stay here!
+**CRASH!** 3 bottles of beer on the wall, 3 bottles of beer...
+**CRASH!** 2 bottles of beer on the wall, 2 bottles of beer...
+**CRASH!** 1 bottle of beer on the wall, 1 bottle of beer...
+**CRASH!** No more bottles of beer on the wall, No more bottles of beer...
+You don't have to go home, but you can't stay here!
+**CRASH!** 3 bottles of beer on the wall, 3 bottles of beer...
+**CRASH!** 2 bottles of beer on the wall, 2 bottles of beer...
+**CRASH!** 1 bottle of beer on the wall, 1 bottle of beer...
+exit
+[cmd] /bin/bash exited 0
+[cont-finish.d] executing container finish scripts...
+[cont-finish.d] done.
+[s6-finish] waiting for services.
+WHADDYA MEAN I'M CUT OFF?
+You don't have to go home, but you can't stay here!
+[s6-finish] sending all processes the TERM signal.
+[s6-finish] sending all processes the KILL signal and exiting.
+```
+
+## Configure the Beer Daemon to run under S6 with the s6-rc method
+
+
+
+## Which way should I choose?
+
+The two ways are contrasted starting in the second paragraph of the ["Writing a service script" section of the s6-overlay README](https://github.com/just-containers/s6-overlay#writing-a-service-script).
+
+
+Examples of both approaches are in the [logging section of the s6-overlay README](https://github.com/just-containers/s6-overlay#logging).
+
+The s6-rc approach is recommended by the developers. They have this to say at the end of the [Logging section in the s6-overlay README]():
+
+> It (s6-rc) really accomplishes the same things as the `/etc/cont-init.d` plus `/etc/services.d` method, but it's a lot cleaner underneath, and can handle much more complex dependency graphs, so whenever you get the opportunity, we recommend you familiarize yourself with the s6-rc way of declaring your services and your loggers.
+
+The services.d approach is considered legacy by the developers. See the ["stage 2" bullet item in the Init stages portion or the s6-overlay README](https://github.com/just-containers/s6-overlay#init-stages):
+
+>stage 2: This is where most of the end-user provided files are meant to be executed:
+
+> i. Execute **legacy** oneshot user scripts contained in `/etc/cont-init.d`.
+>
+>ii. Run user s6-rc services declared in `/etc/s6-overlay/s6-rc.d`, following dependencies
+>
+> iii. Copy **legacy** longrun user services (`/etc/services.d`) to a temporary directory and have s6 start (and supervise) them.
+
 # TODO
 
 - figure out how to shut down an S6 container.
@@ -391,11 +459,6 @@ $
     - [`/etc/s6-overlay/s6-rc.d`](https://github.com/just-containers/s6-overlay#writing-a-service-script)
 
         > The new way is to make an `s6-rc` source definition directory in the /etc/s6-overlay/s6-rc.d directory, and add the name of that directory to the user bundle, i.e. create an empty file with the same name in the `/etc/s6-overlay/s6-rc.d/user/contents.d` directory. Note that you can define longruns, i.e. daemons that will get supervised by s6 just like with the `/etc/services.d` method, but also oneshots, i.e. programs that will run once and exit.
-
-- Test that services are running after starting/stopping container
-  - cron a script to run every 3 seconds printing out a line from "99 bottles of beer." 
-    - store the current value in an environment variable.
-  - download OpenJDK and Gradle. fire up the Gradle daemon.
 
 
 - Configure and test container staying up if one of the processes dies.
