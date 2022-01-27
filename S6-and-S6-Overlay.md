@@ -1,21 +1,10 @@
-# Goals
+Here we'll explore setting up s6 in a container, and configuring it to run a service in couple of different ways.
 
-- Run multiple processes. For example:
-  - init
-    - sshd
-    - tmux session
-    - [Gradle Daemon](https://docs.gradle.org/current/userguide/gradle_daemon.html)
-- Prevent any failed processes from shutting down the container.
-  - by default S6 **will not** terminate the container. You need a finish script.
-  - It _will_, however, restart anything running as a service.
-- Logging
-  - possibly even with fake syslogng
+# s6 overlay by itself in a container
 
-# S6 Overlay by itself in a container
+## Create a Dockerfile that will download and install s6, and build it
 
-## Create a Dockerfile that will download and install S6, and build it
-
-Build an image that only installs and runs the S6 Overlay.
+Build an image that only installs and runs the s6 overlay.
 
 ```sh
 cat <<"EOF" > Dockerfile
@@ -90,7 +79,7 @@ exit
 [s6-finish] sending all processes the KILL signal and exiting.
 ```
 
-## Test that a container runs in daemon mode with nothing configured in S6.
+## Test that a container runs in daemon mode with nothing configured in s6.
 
 Run a container in daemon mode.
 
@@ -263,19 +252,19 @@ $ WHADDYA MEAN I'M CUT OFF?
 $
 ```
 
-# S6 Overlay managing a service in a container
+# s6 overlay managing a service in a container
 
-## Configure the Beer Daemon to run under S6 with the services.d method
+## Configure the Beer Daemon to run under s6 with the services.d method
 
-S6 uses the `/etc/services.d/` directory for managing services. Each subdirectory is a service, and requires a `run` and `finish` script.
+s6 uses the `/etc/services.d/` directory for managing services. Each subdirectory is a service, and requires a `run` and `finish` script.
 
-#### Create a `run` script for S6 that starts the Beer Daemon. 
+### Create a `run` script for s6 that starts the Beer Daemon. 
 
-We'll need to chain from `with-contenv` into the runtime, `execlineb`, in the `run` script code in order for `beer.sh` to be able to "see" the value of the `BOTTLES` environment variable. S6 cleans the environment by default before starting services, and `with-contenv` brings it all back. 
+We'll need to chain from `with-contenv` into the runtime, `execlineb`, in the `run` script code in order for `beer.sh` to be able to "see" the value of the `BOTTLES` environment variable. s6 cleans the environment by default before starting services, and `with-contenv` brings it all back. 
 
 See [here](https://github.com/just-containers/s6-overlay/issues/46#issuecomment-97331642) for a committer's recommendation to use `with-contentenv` in reply to a user's issue with environment variable visibility in the `run` script.
 
-Another committer wrote the following about `with-contentenv` in an [article about S6](https://tutumcloud.wordpress.com/2015/05/20/s6-made):
+Another committer wrote the following about `with-contentenv` in an [article about s6](https://tutumcloud.wordpress.com/2015/05/20/s6-made):
 
 > Each service is started with a completely blank environment, and it’s up to you to setup the environment variables. When the container starts up, all the environment variables are saved to /var/run/s6/container_environment/. The s6-overlay has a script to re-import all of those environment variables – with-contenv. It loads the environment variables, then chainloads into another program – so I recommend just including it in your run script’s shebang (#!) line
 
@@ -286,7 +275,7 @@ beer.sh
 EOF
 ```
 
-#### Create a `finish` file to shut the Beer Daemon down.
+### Create a `finish` file to shut the Beer Daemon down.
 
 The example here is pretty contrived with `beer.sh` trapping SIGTERM, and the `finish` script printing out a quick message that it's done.
 
@@ -297,7 +286,7 @@ echo You don't have to go home, but you can't stay here!
 EOF
 ```
 
-#### Create and build the image
+### Create and build the image
 
 The Dockerfile does the following:
 
@@ -336,7 +325,7 @@ Build the image.
 docker build -t s6_beer .
 ```
 
-#### Observe the flow of beer
+### Observe the flow of beer
 
 Run a container.
 
@@ -373,6 +362,8 @@ You don't have to go home, but you can't stay here!
 [s6-finish] sending all processes the KILL signal and exiting.
 $
 ```
+
+### Observe the flow of service restarts
 
 Let's take a look at s6 reloading the daemon once it's run its course. Fire up a container, but change the default number of bottles to 3.
 
@@ -415,7 +406,27 @@ You don't have to go home, but you can't stay here!
 [s6-finish] sending all processes the KILL signal and exiting.
 ```
 
-## Configure the Beer Daemon to run under S6 with the s6-rc method
+### Observe the flows from a distance with a Docker daemon and log tailing
+
+This is the same experiment as above, but I'm running the beer daemon in a container that itself is running in daemon mode.
+
+```sh
+docker run -d --rm --env BOTTLES=3 --name s6_beerdaemon s6_beer
+```
+
+Then tail the container's logs  with `docker logs`
+
+```sh
+docker logs --follow s6_beerdaemon
+```
+
+Use `Ctrl-C` to exit the log tailing. Stop the daemon withe the following.
+
+```sh
+docker stop s6_beerdaemon
+```
+
+## Configure the Beer Daemon to run under s6 with the s6-rc method
 
 
 
@@ -440,10 +451,24 @@ The services.d approach is considered legacy by the developers. See the ["stage 
 >
 > iii. Copy **legacy** longrun user services (`/etc/services.d`) to a temporary directory and have s6 start (and supervise) them.
 
-# TODO
+# TODOs, Notes, and Goals
 
-- figure out how to shut down an S6 container.
-  - `docker stop` should work. It'll trigger S6's `init` to send SIGTERM to all child processes.
+## Goals
+
+- Run multiple processes. For example:
+  - init
+    - sshd
+    - tmux session
+    - [Gradle Daemon](https://docs.gradle.org/current/userguide/gradle_daemon.html)
+- Prevent any failed processes from shutting down the container.
+  - by default s6 **will not** terminate the container. You need a finish script.
+  - It _will_, however, restart anything running as a service.
+- Logging
+  - possibly even with fake syslogng
+
+## TODO
+- figure out how to shut down an s6 container.
+  - `docker stop` should work. It'll trigger s6's `init` to send SIGTERM to all child processes.
       - This won't work if the Dockerfile uses shell mode for CMD or ENTRYPOINT. The `/bin/sh -c` wrapper process won't pass along the SIGTERM signal.
   - `ctrl-d` inside the container should work.
 
