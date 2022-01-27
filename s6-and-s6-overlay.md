@@ -408,7 +408,7 @@ You don't have to go home, but you can't stay here!
 
 ### Observe the flows from a distance with a Docker daemon and log tailing
 
-This is the same experiment as above, but I'm running the beer daemon in a container that itself is running in daemon mode.
+This is the same experiment as above, but we're running the beer daemon in a container that itself is running in daemon mode.
 
 ```sh
 docker run -d --rm --env BOTTLES=3 --name s6_beerdaemon s6_beer
@@ -430,7 +430,7 @@ docker stop s6_beerdaemon
 
 
 
-## Which way should I choose?
+## Which way should we choose?
 
 The two ways are contrasted starting in the second paragraph of the ["Writing a service script" section of the s6-overlay README](https://github.com/just-containers/s6-overlay#writing-a-service-script).
 

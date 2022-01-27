@@ -1,4 +1,4 @@
-## S6, Java, and Gradle install and setup
+## s6, Java, and Gradle install and setup
 
 Create a directory for this experiment and change into it.
 
@@ -6,7 +6,7 @@ Create a directory for this experiment and change into it.
 mkdir docker-java && cd $_
 ``` 
 
-Download the S6 installer from [here](https://github.com/just-containers/s6-overlay/releases).
+Download the s6 installer from [here](https://github.com/just-containers/s6-overlay/releases).
 
 Ex.
 
@@ -50,7 +50,7 @@ DERBY_HOME="/opt/jdk-17.0.1/db"
 EOF
 ```
 
-Create a Dockerfile that copies and installs S6, copies the JDK over, and copies Gradle over as well.
+Create a Dockerfile that copies and installs s6, copies the JDK over, and copies Gradle over as well.
 
 ```sh
 cat <<"EOF" > Dockerfile
@@ -156,7 +156,7 @@ exit
 ``` 
 
 
-## Configure Gradle Daemon to run as a service under S6
+## Configure Gradle Daemon to run as a service under s6
 
 ### Quick observation of no daemon running.
 
@@ -192,9 +192,9 @@ Delete the image. We'll create a new one below.
 docker rmi s6_java
 ```
 
-### Run the Gradle Daemon as an S6 supervised service
+### Run the Gradle Daemon as an s6 supervised service
 
-Create a `run` file for S6 that starts the Gradle Daemon. Note that `--foreground` needs to be used instead of `--daemon` because the latter will exit as soon as the daemon process is launched in the background. This causes S6 to think the service went down, and it will run the `finish` script and then try to restart with `run`. This results in an endless loop.
+Create a `run` file for s6 that starts the Gradle Daemon. Note that `--foreground` needs to be used instead of `--daemon` because the latter will exit as soon as the daemon process is launched in the background. This causes s6 to think the service went down, and it will run the `finish` script and then try to restart with `run`. This results in an endless loop.
 
 ```sh
 cat <<"EOF" > run
@@ -203,7 +203,7 @@ gradle --foreground
 EOF
 ```
 
-Create a `finish` file for S6 that stops the Gradle Daemon.
+Create a `finish` file for s6 that stops the Gradle Daemon.
 
 ```sh
 cat <<"EOF" > finish
@@ -214,7 +214,7 @@ EOF
 
 `execlineb` won't be able to see the changes to the system path made before with `.bashrc` since it's not in an interactive shell. The shell is also non-login, but that doesn't matter as much since `.bash_profile` calls `.bashrc` by default. Move the `PATH` and other variables into the Dockerfile with ENV.
 
-Update the Dockerfile so it copies  `run` and `finish` files into an S6 managed service directory, `/etc/services.d/gradle/`.
+Update the Dockerfile so it copies  `run` and `finish` files into an s6 managed service directory, `/etc/services.d/gradle/`.
 
 ```sh
 cat <<"EOF" > Dockerfile
@@ -269,7 +269,7 @@ It lives!
    181 IDLE     7.3.3
 ```
 
-If you manually stop it, S6 will restart it unless you tell it to do otherwise.
+If you manually stop it, s6 will restart it unless you tell it to do otherwise.
 
 ```sh
 gradle --stop
@@ -297,7 +297,7 @@ gradle --status
    181 STOPPED  (stop command received)
 ```
 
-__NEXT:__ how to stop S6 from restarting the daemon
+__NEXT:__ how to stop s6 from restarting the daemon
 
 # Failed approaches missing with-contenv
 
@@ -315,7 +315,7 @@ instead of
 
 ## The .bashrc version
 
-Update the Dockerfile so it copies the `run` and `finish` files into an S6 managed service directory, `/etc/services.d/gradle/`.
+Update the Dockerfile so it copies the `run` and `finish` files into an s6 managed service directory, `/etc/services.d/gradle/`.
 
 ```sh
 cat <<"EOF" > Dockerfile
@@ -349,7 +349,7 @@ EOF
 gradle --daemon
 ```
 
-S6 reports:
+s6 reports:
 
 ```
 execlineb: fatal: unable to exec gradle: No such file or directory
@@ -386,7 +386,7 @@ DERBY_HOME="/opt/jdk-17.0.1/db"
 EOF
 ```
 
-Update the Dockerfile so it copies the `java_paths_and_env_vars.sh` into the `/etc/profile.d/` directory. Also copy the `run` and `finish` files into an S6 managed service directory, `/etc/services.d/gradle/`.
+Update the Dockerfile so it copies the `java_paths_and_env_vars.sh` into the `/etc/profile.d/` directory. Also copy the `run` and `finish` files into an s6 managed service directory, `/etc/services.d/gradle/`.
 
 ```sh
 cat <<"EOF" > Dockerfile
@@ -415,7 +415,7 @@ EOF
 
 `execlineb` won't be able to see the changes to the system path made before with `.bashrc` since it's not in an interactive shell. The shell is also non-login, but that doesn't matter as much since `.bash_profile` calls `.bashrc` by default. Move the `PATH` and other variables into the Dockerfile with ENV.
 
-Update the Dockerfile so it copies  `run` and `finish` files into an S6 managed service directory, `/etc/services.d/gradle/`.
+Update the Dockerfile so it copies  `run` and `finish` files into an s6 managed service directory, `/etc/services.d/gradle/`.
 
 ```sh
 cat <<"EOF" > Dockerfile
