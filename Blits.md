@@ -36,6 +36,11 @@ docker run -it --rm --init dde /bin/bash
 docker rmi dde
 ```
 
+## Delete all <none> <none> images at once
+
+```sh
+docker rmi $(docker images -qf "dangling=true")
+```
 
 ## clone the wiki
 
