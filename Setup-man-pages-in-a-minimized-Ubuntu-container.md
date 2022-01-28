@@ -1,6 +1,12 @@
 This is based on experimentation to find out how to get manpages setup on a minimized Debian, Ubuntu, or Phusion container. I don't want to run `unminimize` and reinstall everything that was removed. I just want some manpages. The end result from these experiments will wind up in a script called `provision.sh` that can be called from the `Dockerfile`.
 
-Always update the package list first. Otherwise you may not be able to find any packages while searching
+Start up a default Ubuntu container.
+
+```sh
+docker run -it --rm ubuntu /bin/bash
+```
+
+Always update the package list first. Otherwise you may not be able to find any packages while searching.
 
 ```sh
 apt update
@@ -15,7 +21,7 @@ apt install dialog
 Next, install man-db.
 
 ```sh
-apt install man-db
+apt install -y man-db
 ```
 
 ### confusing issues ensued
@@ -30,13 +36,19 @@ To restore this content, including manpages, you can run the 'unminimize'
 command. You will still need to ensure the 'man-db' package is installed.
 ```
 
+Exit out of the container with `Ctrl-D` or `exit`.
+
 So the `man` executable has not been replaced. Initially, I thought it was because there was _already_ an executable in place. I tried deleting it first before installing on a new container:
+
+```sh
+docker run -it --rm ubuntu /bin/bash
+```
 
 ```sh
 apt update
 rm $(which man)
 apt install dialog
-apt install man-db
+apt install -y man-db
 ```
 
 But now installation of man-db was failing because it couldn't find the `man` executable. Why would `apt` need the `man` executable to be in place already when installing `man`? I decided to take a look at the `unminimize` script itself and found this code near the end:
@@ -71,13 +83,19 @@ diversion of /bin/sh to /bin/sh.distrib by dash
 
 Now we're getting somewhere. Let's try installing `man-db` again in a fresh container.
 
+Exit out of the current container with `Ctrl-D` or `exit`.
+
+```sh
+docker run -it --rm ubuntu /bin/bash
+```
+
 ```sh
 apt update
 apt install dialog
-apt install man-db
+apt install -y man-db
 ```
 
-Next, try running `man.REAL`
+Next, try running `man.REAL`.
 
 ```sh
 man.REAL man
@@ -101,11 +119,17 @@ No manual entry for man
 
 Success! All that's left now is to install some manpages. Let's try again in a new container.
 
-### more confusing issues ensued
+Exit out of the current container with `Ctrl-D` or `exit`.
+
+### More confusing issues ensued
+
+```sh
+docker run -it --rm ubuntu /bin/bash
+```
 
 ```sh
 apt update
-apt install dialog manpages manpages-dev manpages-posix manpages-posix-dev man-db
+apt install -y dialog manpages manpages-dev manpages-posix manpages-posix-dev man-db
 rm -f /usr/bin/man
 dpkg-divert --quiet --remove --rename /usr/bin/man
 rm -f /usr/share/man/man1/sh.1.gz
@@ -450,7 +474,7 @@ dpkg -L manpages
 
 Looks like lots of file across `/usr/share/man/` from `man1` through `man8`. 
 
-Here's what it would look like if manpages were not installed
+Here's what it would look like if manpages were not installed.
 
 ```
 root@abf0140a058c:/# dpkg -l manpages
@@ -467,6 +491,10 @@ Use dpkg --contents (= dpkg-deb --contents) to list archive files contents.
 ```
 
 Let's see what's in those directories right now.
+
+```sh
+apt install -y tree
+```
 
 ```sh
 tree /usr/share/man
@@ -583,14 +611,20 @@ path-include=/usr/share/doc/*/copyright
 path-include=/usr/share/doc/*/changelog.Debian.*
 ```
 
-The next step was to edit `/etc/dpkg/dpkg.cfg.d/excludes` and comment out the line with `path-exclude=/usr/share/man/*`, and then force a reinstall with `apt`.
+The next step was to edit `/etc/dpkg/dpkg.cfg.d/excludes` and comment out the line with `path-exclude=/usr/share/man/*`. Here's a handy one-liner to do just that.
 
 ```sh
-# be sure you commented out the exclude first!
+sed -e '\|/usr/share/man|s|^#*|#|g' -i /etc/dpkg/dpkg.cfg.d/excludes
+```
+
+
+Then force a reinstall with `apt`.
+
+```sh
 apt --reinstall install manpages
 ```
 
-Try running `man man` again
+Try running `man man` again.
 
 ```sh
 man man
@@ -604,13 +638,17 @@ NAME
 ...
 ```
 
-That looks good. Let's double check with `tree`
+That looks good. Let's double check with `tree`.
 
 ```sh
 tree /usr/share/man
 ```
 
 Suffice to say, it looks much better now.
+
+Exit out of the current container.
+
+### Automating the provisioning of manpages
 
 Here's a nice script to make a script to provision manpages automatically:
 
@@ -621,7 +659,6 @@ apt update
 apt --yes upgrade
 
 # comment out dpkg exclusion for manpages
-apt install sed
 sed -e '\|/usr/share/man|s|^#*|#|g' -i /etc/dpkg/dpkg.cfg.d/excludes
 
 # install manpage packages and dependencies
@@ -635,10 +672,10 @@ dpkg-divert --quiet --remove --rename /usr/share/man/man1/sh.1.gz
 EOF
 ```
 
-Let's test it out in a new container
+Let's test it out in a new container.
 
 ```sh
-docker run -it --rm --init --mount type=bind,source="$(pwd)",target=/foo
+docker run -it --rm --mount type=bind,source="$(pwd)",target=/foo ubuntu /bin/bash
 ```
 
 ```
