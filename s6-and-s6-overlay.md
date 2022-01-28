@@ -1,4 +1,8 @@
-Here we'll explore setting up s6 in a container, and configuring it to run a service in couple of different ways.
+Here we'll explore setting up s6 in a container. We'll begin with just s6 by itself in a container, and then move on to setting up services.
+
+The first approach will use the original service configuration in `/etc/services.d`, and we'll try various ways of running it that way.
+
+The second approach will use `s6-rc` and `s6-rc-compile` as well as running it in various ways.
 
 # s6 overlay by itself in a container
 
@@ -254,6 +258,8 @@ $
 
 # s6 overlay managing a service in a container
 
+The idea here is to use a simplistic faux daemon, the Beer Daemon, to observe the life cycle of a service in s6. We'll start off with the simpler and easier to use `services.d` method. Then we'll move on to the much more flexible but also more complicated `s6-rc` method.
+
 ## Configure the Beer Daemon to run under s6 with the services.d method
 
 s6 uses the `/etc/services.d/` directory for managing services. Each subdirectory is a service, and requires a `run` and `finish` script.
@@ -268,6 +274,8 @@ Another committer wrote the following about `with-contentenv` in an [article abo
 
 > Each service is started with a completely blank environment, and it’s up to you to setup the environment variables. When the container starts up, all the environment variables are saved to /var/run/s6/container_environment/. The s6-overlay has a script to re-import all of those environment variables – with-contenv. It loads the environment variables, then chainloads into another program – so I recommend just including it in your run script’s shebang (#!) line
 
+The real way to do this is to use [`envfile`](https://skarnet.org/software/execline/envfile.html) and provide a file with environment variables assignments inside, but I'm just trying to keep this simple. Also I didn't know about this at the time of writing this example.
+
 ```sh
 cat <<"EOF" > run
 #!/usr/bin/with-contenv execlineb
@@ -275,7 +283,7 @@ beer.sh
 EOF
 ```
 
-### Create a `finish` file to shut the Beer Daemon down.
+### Create a `finish` script to shut the Beer Daemon down.
 
 The example here is pretty contrived with `beer.sh` trapping SIGTERM, and the `finish` script printing out a quick message that it's done.
 
@@ -434,7 +442,6 @@ docker stop s6_beerdaemon
 
 The two ways are contrasted starting in the second paragraph of the ["Writing a service script" section of the s6-overlay README](https://github.com/just-containers/s6-overlay#writing-a-service-script).
 
-
 Examples of both approaches are in the [logging section of the s6-overlay README](https://github.com/just-containers/s6-overlay#logging).
 
 The s6-rc approach is recommended by the developers. They have this to say at the end of the [Logging section in the s6-overlay README]():
@@ -442,6 +449,8 @@ The s6-rc approach is recommended by the developers. They have this to say at th
 > It (s6-rc) really accomplishes the same things as the `/etc/cont-init.d` plus `/etc/services.d` method, but it's a lot cleaner underneath, and can handle much more complex dependency graphs, so whenever you get the opportunity, we recommend you familiarize yourself with the s6-rc way of declaring your services and your loggers.
 
 The services.d approach is considered legacy by the developers. See the ["stage 2" bullet item in the Init stages portion or the s6-overlay README](https://github.com/just-containers/s6-overlay#init-stages):
+
+All that being said, the `services.d` method is much easier to configure. It appears to me that the nuance approach of `s6-rc` is beyond the scope of what's needed for running s6 and services in a container. It's a better fit for an actual OS distribution running on metal or in a VM. That's where you're more likely to have many more services and processes running in the background with complex dependency graphs.
 
 >stage 2: This is where most of the end-user provided files are meant to be executed:
 
@@ -452,6 +461,8 @@ The services.d approach is considered legacy by the developers. See the ["stage 
 > iii. Copy **legacy** longrun user services (`/etc/services.d`) to a temporary directory and have s6 start (and supervise) them.
 
 # TODOs, Notes, and Goals
+
+These are things I used to guide my way through writing this page.
 
 ## Goals
 
@@ -483,7 +494,7 @@ The services.d approach is considered legacy by the developers. See the ["stage 
 
     - [`/etc/s6-overlay/s6-rc.d`](https://github.com/just-containers/s6-overlay#writing-a-service-script)
 
-        > The new way is to make an `s6-rc` source definition directory in the /etc/s6-overlay/s6-rc.d directory, and add the name of that directory to the user bundle, i.e. create an empty file with the same name in the `/etc/s6-overlay/s6-rc.d/user/contents.d` directory. Note that you can define longruns, i.e. daemons that will get supervised by s6 just like with the `/etc/services.d` method, but also oneshots, i.e. programs that will run once and exit.
+        > The new way is to make an `s6-rc` source definition directory in the `/etc/s6-overlay/s6-rc.d` directory, and add the name of that directory to the user bundle, i.e. create an empty file with the same name in the `/etc/s6-overlay/s6-rc.d/user/contents.d` directory. Note that you can define longruns, i.e. daemons that will get supervised by s6 just like with the `/etc/services.d` method, but also oneshots, i.e. programs that will run once and exit.
 
 
 - Configure and test container staying up if one of the processes dies.
