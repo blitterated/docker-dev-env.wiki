@@ -161,14 +161,9 @@ Here's info about the `finish` script from the S6 [Service directories](http://s
 
 [Counterpoint available here](http://www.greg-gilbert.com/2017/05/basic-setup-for-s6-and-s6-overlay-in-docker/), but there's not much in the way of premises. The author just doesn't like that the `run` script process is the parent of the service process.
 
-## TODO
+## Future investigations
 
-- s6-overlay
-  - preventing shutdown of container
-  - logging
-- Work on man pages wiki page
-	- provision.sh doesn't need to install sed
-	- final docker run line appears truncated
-	- should provide instructions for using default Ubuntu image instead
-- Investigate JAremko's ideas above
-- Investigate [CRIU](https://criu.org/Main_Page) and [critmux](https://github.com/jpetazzo/critmux)
+- Investigate JAremko's ideas above.
+- Investigate [CRIU](https://criu.org/Main_Page) and [critmux](https://github.com/jpetazzo/critmux).
+- Investigate [66](https://web.obarun.org/software/66/latest/) and its [tools](https://web.obarun.org/software/66-tools/) for managing s6.
+- Investigae [Artix Linux](https://artixlinux.org) - Arch withoud systemd.
