@@ -9,6 +9,7 @@
 * [Where are Docker Images Stored? Docker Container Paths Explained](https://www.freecodecamp.org/news/where-are-docker-images-stored-docker-container-paths-explained/)
 * [GH: nsenter1 Docker image](https://github.com/justincormack/nsenter1)
 * [docker builder prune](https://docs.docker.com/engine/reference/commandline/builder_prune/)
+* [How to Live Tail Docker Logs](https://www.papertrail.com/solution/tips/how-to-live-tail-docker-logs/)
 
 ###Dockerfile ADD and COPY
 * [Docker ADD vs. COPY: What are the Differences?](https://phoenixnap.com/kb/docker-add-vs-copy)
@@ -88,6 +89,8 @@
   * [How to setup a local s6-rc database and plug it into the supervision tree](https://forum.artixlinux.org/index.php/topic,3067.0.html)
 * Other
   * [Building a skarnet.org s6 Init System](https://danmc.net/posts/s6-1/)
+  * [Add online docs as man pages](https://qbsd.io/getting-started-with-s6-rc-on-freebsd.html)
+  * [SO: s6 overlay s6-svc supervisor not listening](https://stackoverflow.com/a/65865358)
 
 ### Execline
 * [The execlineb program](https://skarnet.org/software/execline/execlineb.html)
