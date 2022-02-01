@@ -303,6 +303,34 @@ The Dockerfile does the following:
 
 It also supplies the container with a number of bottles of beer to start with in the BOTTLES environment variable
 
+s6-overlay 3.0.0.2 version:
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+RUN apt update && apt --yes upgrade && \
+    apt install --yes tar xz-utils
+
+ARG S6_OVERLAY_VERSION=3.0.0.2
+
+ADD https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch-${S6_OVERLAY_VERSION}.tar.xz /tmp
+RUN tar -C / -Jxpf /tmp/s6-overlay-noarch-${S6_OVERLAY_VERSION}.tar.xz
+ADD https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-x86_64-${S6_OVERLAY_VERSION}.tar.xz /tmp
+RUN tar -C / -Jxpf /tmp/s6-overlay-x86_64-${S6_OVERLAY_VERSION}.tar.xz
+
+COPY run /etc/services.d/beer/run
+COPY finish /etc/services.d/beer/finish
+COPY beer.sh /opt/beer/beer.sh
+
+ENV PATH=$PATH:/opt/beer \
+    BOTTLES=20
+
+ENTRYPOINT ["/init"]
+EOF
+```
+
+s6-overlay 2.2.0.3 version
 
 ```sh
 cat <<"EOF" > Dockerfile
