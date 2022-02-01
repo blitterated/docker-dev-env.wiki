@@ -299,7 +299,7 @@ EOF
 The Dockerfile does the following:
 
 - copies `beer.sh` over into `/opt/beer/`
-- copies `run` and `finish` into `/etc/services.d/beer`
+- copies `run` and `finish` into `/etc/services.d/beer/`
 
 It also supplies the container with a number of bottles of beer to start with in the BOTTLES environment variable
 
@@ -434,8 +434,98 @@ Use `Ctrl-C` to exit the log tailing. Stop the daemon withe the following.
 docker stop s6_beerdaemon
 ```
 
+### Stopping the beer daemon but leaving the container up
+
+s6 will copy `/etc/services.d/beer/` to `/var/run/s6/services/beer/` while starting up. See [here](https://stackoverflow.com/a/65865358) for a good review of this.
+
+Run the following to stop it. It marks the service as "one time only" and then sends a SIGTERM:
+
+```sh
+s6-svc -Ot /var/run/s6/services/beer/
+```
+
+You can restart it with this:
+
+```sh
+s6-svc -u /var/run/s6/services/beer/
+```
+
+
 ## Configure the Beer Daemon to run under s6 with the s6-rc method
 
+s6 may automatically [compile a directory from services definitions](https://skarnet.org/software/s6-rc/s6-rc-compile.html) found in the  `/etc/s6-overlay/s6-rc.d/` directory. With a typical s6 installation, it would be up to us to compile a directory manually with `s6-rc-compile`, but s6-overlay takes care of that for us.
+
+### Create a `type` file for s6 that defines the Beer Daemon as `longrun`
+
+```sh
+cat <<"EOF" > type
+#!/usr/bin/with-contenv execlineb
+longrun
+EOF
+```
+
+### Create a `run` script to start the Beer Daemon.
+
+```sh
+cat <<"EOF" > run
+#!/usr/bin/with-contenv execlineb
+beer.sh
+EOF
+```
+
+### Create an empty file who's name will let s6 know about the Beer Daemon's service definition.
+
+```sh
+touch beer
+```
+
+### Create and build the image
+
+The Dockerfile does the following:
+
+- copies `beer.sh` over into `/opt/beer/`
+- copies `type` and `run` into `/etc/s6-overlay/s6-rc.d/beer/`
+- copies `beer` into `/etc/s6-overlay/s6-rc.d/user/contents.d/`
+
+It also supplies the container with a number of bottles of beer to start with in the BOTTLES environment variable
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+RUN apt update && apt --yes upgrade && \
+    apt install --yes tar gzip
+
+ADD https://github.com/just-containers/s6-overlay/releases/download/v2.2.0.3/s6-overlay-amd64-installer /tmp/
+
+RUN chmod +x /tmp/s6-overlay-amd64-installer && \
+    /tmp/s6-overlay-amd64-installer /
+
+COPY type /etc/s6-overlay/s6-rc.d/beer/type
+COPY run /etc/s6-overlay/s6-rc.d/beer/run
+COPY beer /etc/s6-overlay/s6-rc.d/user/contents.d/beer
+COPY beer.sh /opt/beer/beer.sh
+
+ENV PATH=$PATH:/opt/beer \
+    BOTTLES=20
+
+ENTRYPOINT ["/init"]
+EOF
+```
+
+Build the image.
+
+```sh
+docker build -t s6_beer .
+```
+
+### Observe the flow of beer
+
+Run a container.
+
+```sh
+docker run -it --rm s6_beer /bin/bash
+```
 
 
 ## Which way should we choose?
