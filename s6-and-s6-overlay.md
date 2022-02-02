@@ -283,9 +283,9 @@ beer.sh
 EOF
 ```
 
-### Create a `finish` script to shut the Beer Daemon down.
+### Create a `finish` script to "finalize" the Beer Daemon's run.
 
-The example here is pretty contrived with `beer.sh` trapping SIGTERM, and the `finish` script printing out a quick message that it's done.
+The example here is pretty contrived with `beer.sh` trapping SIGTERM, exiting, and then the `finish` script printing out a quick message.
 
 ```sh
 cat <<"EOF" > finish
@@ -481,8 +481,18 @@ s6-svc -u /var/run/s6/services/beer/
 
 ## Configure the Beer Daemon to run under s6 with the s6-rc method
 
-s6-overlay (not s6) will automatically [compile a directory, a.k.a. service database, from services definitions](https://skarnet.org/software/s6-rc/s6-rc-compile.html) found in the  `/etc/s6-overlay/s6-rc.d/` directory on container start. With a typical s6 installation, it would be up to us to compile a directory manually with `s6-rc-compile`, but s6-overlay takes care of that for us.
+s6-overlay (not s6) in version 3.0.0.x will automatically [compile a directory, a.k.a. service database, from services definitions](https://skarnet.org/software/s6-rc/s6-rc-compile.html) found in the  `/etc/s6-overlay/s6-rc.d/` directory on container start. With a typical s6 installation, it would be up to us to compile a directory manually with `s6-rc-compile`, but s6-overlay takes care of that for us. 
 
+From the [s6-overlay init doc](https://github.com/just-containers/s6-overlay/blob/2fbf5ce27264c7e355729794fa2404c8bc4a6f30/doc/init.txt#L37-L47):
+
+>stage2 reads two s6-rc source directories: the system one in
+/package/admin/s6-overlay/etc/s6-rc/sources, and a user-provided one
+in /etc/s6-overlay/s6-rc.d which must provide a bundle named "user"
+(which can be empty). It compiles these source directories into a
+compiled s6-rc database in /run/s6/db.
+>
+>stage2 runs the s6-rc engine on that compiled database.
+>
 ### Create a `type` file for s6 that defines the Beer Daemon as `longrun`
 
 ```sh
@@ -493,10 +503,23 @@ EOF
 
 ### Create a `run` script to start the Beer Daemon.
 
+Currently all executables in a `run` script need fully qualified paths.
+
 ```sh
 cat <<"EOF" > run
-#!/usr/bin/env -S with-contenv execlineb
-beer.sh
+#!/command/execlineb
+/opt/beer/beer.sh
+EOF
+```
+
+### Create a `finish` script to "finalize" the Beer Daemon's run.
+
+Currently all executables in a `finish` script need fully qualified paths. Still contrived.
+
+```sh
+cat <<"EOF" > finish
+#!/command/execlineb
+echo You don't have to go home, but you can't stay here!
 EOF
 ```
 
@@ -534,6 +557,7 @@ RUN tar -C / -Jxpf /tmp/s6-overlay-x86_64-${S6_OVERLAY_VERSION}.tar.xz
 
 COPY type /etc/s6-overlay/s6-rc.d/beer/type
 COPY run /etc/s6-overlay/s6-rc.d/beer/run
+COPY finish /etc/s6-overlay/s6-rc.d/beer/finish
 COPY beer /etc/s6-overlay/s6-rc.d/user/contents.d/beer
 COPY beer.sh /opt/beer/beer.sh
 
@@ -557,6 +581,33 @@ Run a container.
 ```sh
 docker run -it --rm s6_beer /bin/bash
 ```
+
+### Stopping the beer daemon but leaving the container up
+
+`s6-rc` and `s6-rc-db` are used to interact with services and the service database
+
+Run the following to stop it. It marks the service as "one time only" and then sends a SIGTERM:
+
+```sh
+s6-rc -d change beer
+```
+
+You can restart it with this:
+
+```sh
+s6-rc -u change beer
+```
+
+Run one the following to list active (I think) services monitored by s6-rc:
+
+```sh
+s6-rc-db -c /run/s6/db list all
+
+s6-rc -d list
+
+s6-rc -a list
+```
+
 
 
 ## Which way should we choose?
