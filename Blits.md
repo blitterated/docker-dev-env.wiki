@@ -167,3 +167,15 @@ Here's info about the `finish` script from the S6 [Service directories](http://s
 - Investigate [CRIU](https://criu.org/Main_Page) and [critmux](https://github.com/jpetazzo/critmux).
 - Investigate [66](https://web.obarun.org/software/66/latest/) and its [tools](https://web.obarun.org/software/66-tools/) for managing s6.
 - Investigae [Artix Linux](https://artixlinux.org) - Arch withoud systemd.
+- Investigate Docker Desktop replacements
+  - Articles
+     - [An Overview of Docker Desktop Alternatives](https://matt-rickard.com/docker-desktop-alternatives/)
+     - [Replace Docker Desktop with Minikube and Hyperkit on macOS](https://medium.com/rahasak/replace-docker-desktop-with-minikube-and-hyperkit-on-macos-783ce4fb39e3)
+  - Platforms
+     - [minikube](https://minikube.sigs.k8s.io/docs/start/)
+     - [podman](https://podman.io)
+         - [Using podman-machine on MacOS](https://github.com/containers/podman/blob/main/docs/tutorials/mac_experimental.md)
+     - [Colima](https://github.com/abiosoft/colima)
+         - [lima](https://github.com/lima-vm/lima)
+             - [containerd](https://containerd.io)
+     - [Portainer](https://www.portainer.io)
