@@ -544,33 +544,6 @@ ENTRYPOINT ["/init"]
 EOF
 ```
 
-s6-overlay 2.2.0.3 version
-
-
-```sh
-cat <<"EOF" > Dockerfile
-FROM ubuntu
-
-RUN apt update && apt --yes upgrade && \
-    apt install --yes tar gzip
-
-ADD https://github.com/just-containers/s6-overlay/releases/download/v2.2.0.3/s6-overlay-amd64-installer /tmp/
-
-RUN chmod +x /tmp/s6-overlay-amd64-installer && \
-    /tmp/s6-overlay-amd64-installer /
-
-COPY type /etc/s6-overlay/s6-rc.d/beer/type
-COPY run /etc/s6-overlay/s6-rc.d/beer/run
-COPY beer /etc/s6-overlay/s6-rc.d/user/contents.d/beer
-COPY beer.sh /opt/beer/beer.sh
-
-ENV PATH=$PATH:/opt/beer \
-    BOTTLES=20
-
-ENTRYPOINT ["/init"]
-EOF
-```
-
 Build the image.
 
 ```sh
