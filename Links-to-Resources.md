@@ -71,7 +71,9 @@
   * [Service directories](http://skarnet.org/software/s6/servicedir.html)
   * [The s6-svc program](http://skarnet.org/software/s6/s6-svc.html)
 * s6 Overlay Documentation
-  * [s6-overlay](https://github.com/just-containers/s6-overlay)
+  * [s6-overlay 3.x +](https://github.com/just-containers/s6-overlay)
+  * [s6-overlay README 2.2.0.3](https://github.com/just-containers/s6-overlay/blob/51467be3d14568e821d018fbb6ffeaf79479ef80/README.md)
+  * [init.txt](https://github.com/just-containers/s6-overlay/blob/master/doc/init.txt)
 * Trouble shooting
   * [Accessing environment variables from within scripts](https://github.com/just-containers/s6-overlay/issues/46)
 * Basics articles
