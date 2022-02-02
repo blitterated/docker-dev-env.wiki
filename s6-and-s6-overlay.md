@@ -278,7 +278,7 @@ The real way to do this is to use [`envfile`](https://skarnet.org/software/execl
 
 ```sh
 cat <<"EOF" > run
-#!/usr/bin/with-contenv execlineb
+#!/usr/bin/env -S with-contenv execlineb
 beer.sh
 EOF
 ```
@@ -289,7 +289,7 @@ The example here is pretty contrived with `beer.sh` trapping SIGTERM, and the `f
 
 ```sh
 cat <<"EOF" > finish
-#!/usr/bin/with-contenv execlineb
+#!/usr/bin/env -S with-contenv execlineb
 echo You don't have to go home, but you can't stay here!
 EOF
 ```
@@ -481,13 +481,12 @@ s6-svc -u /var/run/s6/services/beer/
 
 ## Configure the Beer Daemon to run under s6 with the s6-rc method
 
-s6 may automatically [compile a directory from services definitions](https://skarnet.org/software/s6-rc/s6-rc-compile.html) found in the  `/etc/s6-overlay/s6-rc.d/` directory. With a typical s6 installation, it would be up to us to compile a directory manually with `s6-rc-compile`, but s6-overlay takes care of that for us.
+s6-overlay (not s6) will automatically [compile a directory, a.k.a. service database, from services definitions](https://skarnet.org/software/s6-rc/s6-rc-compile.html) found in the  `/etc/s6-overlay/s6-rc.d/` directory on container start. With a typical s6 installation, it would be up to us to compile a directory manually with `s6-rc-compile`, but s6-overlay takes care of that for us.
 
 ### Create a `type` file for s6 that defines the Beer Daemon as `longrun`
 
 ```sh
 cat <<"EOF" > type
-#!/usr/bin/with-contenv execlineb
 longrun
 EOF
 ```
@@ -496,7 +495,7 @@ EOF
 
 ```sh
 cat <<"EOF" > run
-#!/usr/bin/with-contenv execlineb
+#!/usr/bin/env -S with-contenv execlineb
 beer.sh
 EOF
 ```
@@ -515,7 +514,38 @@ The Dockerfile does the following:
 - copies `type` and `run` into `/etc/s6-overlay/s6-rc.d/beer/`
 - copies `beer` into `/etc/s6-overlay/s6-rc.d/user/contents.d/`
 
-It also supplies the container with a number of bottles of beer to start with in the BOTTLES environment variable
+It also supplies the container with a number of bottles of beer to start with in the BOTTLES environment variable.
+
+s6-overlay 3.0.0.2 version:
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+RUN apt update && apt --yes upgrade && \
+    apt install --yes tar xz-utils
+
+ARG S6_OVERLAY_VERSION=3.0.0.2
+
+ADD https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch-${S6_OVERLAY_VERSION}.tar.xz /tmp
+RUN tar -C / -Jxpf /tmp/s6-overlay-noarch-${S6_OVERLAY_VERSION}.tar.xz
+ADD https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-x86_64-${S6_OVERLAY_VERSION}.tar.xz /tmp
+RUN tar -C / -Jxpf /tmp/s6-overlay-x86_64-${S6_OVERLAY_VERSION}.tar.xz
+
+COPY type /etc/s6-overlay/s6-rc.d/beer/type
+COPY run /etc/s6-overlay/s6-rc.d/beer/run
+COPY beer /etc/s6-overlay/s6-rc.d/user/contents.d/beer
+COPY beer.sh /opt/beer/beer.sh
+
+ENV PATH=$PATH:/opt/beer \
+    BOTTLES=20
+
+ENTRYPOINT ["/init"]
+EOF
+```
+
+s6-overlay 2.2.0.3 version
+
 
 ```sh
 cat <<"EOF" > Dockerfile
@@ -562,13 +592,13 @@ The two ways are contrasted starting in the second paragraph of the ["Writing a 
 
 Examples of both approaches are in the [logging section of the s6-overlay README](https://github.com/just-containers/s6-overlay#logging).
 
-The s6-rc approach is recommended by the developers. They have this to say at the end of the [Logging section in the s6-overlay README]():
+The `s6-rc` approach is *__NOT__* available in the 2.x versions.
 
-> It (s6-rc) really accomplishes the same things as the `/etc/cont-init.d` plus `/etc/services.d` method, but it's a lot cleaner underneath, and can handle much more complex dependency graphs, so whenever you get the opportunity, we recommend you familiarize yourself with the s6-rc way of declaring your services and your loggers.
+The `s6-rc` approach is recommended by the developers. They have this to say at the end of the [Logging section in the s6-overlay README]():
 
-The services.d approach is considered legacy by the developers. See the ["stage 2" bullet item in the Init stages portion or the s6-overlay README](https://github.com/just-containers/s6-overlay#init-stages):
+> It (`s6-rc`) really accomplishes the same things as the `/etc/cont-init.d` plus `/etc/services.d` method, but it's a lot cleaner underneath, and can handle much more complex dependency graphs, so whenever you get the opportunity, we recommend you familiarize yourself with the s6-rc way of declaring your services and your loggers.
 
-All that being said, the `services.d` method is much easier to configure. It appears to me that the nuance approach of `s6-rc` is beyond the scope of what's needed for running s6 and services in a container. It's a better fit for an actual OS distribution running on metal or in a VM. That's where you're more likely to have many more services and processes running in the background with complex dependency graphs.
+The `services.d` approach is considered legacy by the developers. See the ["stage 2" bullet item in the Init stages portion or the s6-overlay README](https://github.com/just-containers/s6-overlay#init-stages):
 
 >stage 2: This is where most of the end-user provided files are meant to be executed:
 
@@ -577,6 +607,154 @@ All that being said, the `services.d` method is much easier to configure. It app
 >ii. Run user s6-rc services declared in `/etc/s6-overlay/s6-rc.d`, following dependencies
 >
 > iii. Copy **legacy** longrun user services (`/etc/services.d`) to a temporary directory and have s6 start (and supervise) them.
+
+All that being said, the `services.d` method is much easier to configure. It appears to me that the nuanced approach of `s6-rc` is beyond the scope of what's needed for running s6 and services in a container. It's a better fit for an actual OS distribution running on metal or in a VM. That's where you're more likely to have many more services and processes running in the background with complex dependency graphs.
+
+
+# All the things I did before I realized that `s6-rc.d` was a new feature of 3.0.0.0
+
+I wasn't paying attention that 3.0.0.0 had just came out. The README had changed to 3.0.0.0, but I was still using s6-overlay 2.2.0.3. Once I noticed, I checked the README for 2.2.0.3, and there's no mention of `s6-rc` anywhere.
+
+[2.2.0.3 README](https://github.com/just-containers/s6-overlay/blob/51467be3d14568e821d018fbb6ffeaf79479ef80/README.md)
+
+[3.0.0.2 README](https://github.com/just-containers/s6-overlay/blob/2fbf5ce27264c7e355729794fa2404c8bc4a6f30/README.md)
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+RUN apt update && apt --yes upgrade && \
+    apt install --yes tar gzip
+
+ADD https://github.com/just-containers/s6-overlay/releases/download/v2.2.0.3/s6-overlay-amd64-installer /tmp/
+
+RUN chmod +x /tmp/s6-overlay-amd64-installer && \
+    /tmp/s6-overlay-amd64-installer /
+
+COPY type /etc/s6-overlay/s6-rc.d/beer/type
+COPY run /etc/s6-overlay/s6-rc.d/beer/run
+COPY beer /etc/s6-overlay/s6-rc.d/user/contents.d/beer
+COPY beer.sh /opt/beer/beer.sh
+
+ENV PATH=$PATH:/opt/beer \
+    BOTTLES=20
+
+ENTRYPOINT ["/init"]
+EOF
+```
+
+```sh
+docker build -t s6_beer .
+```
+
+```sh
+docker run -ti --rm s6_beer /bin/bash
+```
+
+```
+[s6-init] making user provided files available at /var/run/s6/etc...exited 0.
+[s6-init] ensuring user provided files have correct perms...exited 0.
+[fix-attrs.d] applying ownership & permissions fixes...
+[fix-attrs.d] done.
+[cont-init.d] executing container initialization scripts...
+[cont-init.d] done.
+[services.d] starting services
+[services.d] done.
+```
+
+```sh
+cd /etc/s6-overlay/s6-rc.d/beer/
+sh run
+```
+
+```
+**CRASH!** 20 bottles of beer on the wall, 20 bottles of beer...
+**CRASH!** 19 bottles of beer on the wall, 19 bottles of beer...
+**CRASH!** 18 bottles of beer on the wall, 18 bottles of beer...
+**CRASH!** 17 bottles of beer on the wall, 17 bottles of beer...
+**CRASH!** 16 bottles of beer on the wall, 16 bottles of beer...
+**CRASH!** 15 bottles of beer on the wall, 15 bottles of beer...
+**CRASH!** 14 bottles of beer on the wall, 14 bottles of beer...
+**CRASH!** 13 bottles of beer on the wall, 13 bottles of beer...
+**CRASH!** 12 bottles of beer on the wall, 12 bottles of beer...
+**CRASH!** 11 bottles of beer on the wall, 11 bottles of beer...
+**CRASH!** 10 bottles of beer on the wall, 10 bottles of beer...
+**CRASH!** 9 bottles of beer on the wall, 9 bottles of beer...
+**CRASH!** 8 bottles of beer on the wall, 8 bottles of beer...
+**CRASH!** 7 bottles of beer on the wall, 7 bottles of beer...
+**CRASH!** 6 bottles of beer on the wall, 6 bottles of beer...
+**CRASH!** 5 bottles of beer on the wall, 5 bottles of beer...
+**CRASH!** 4 bottles of beer on the wall, 4 bottles of beer...
+**CRASH!** 3 bottles of beer on the wall, 3 bottles of beer...
+**CRASH!** 2 bottles of beer on the wall, 2 bottles of beer...
+**CRASH!** 1 bottle of beer on the wall, 1 bottle of beer...
+**CRASH!** No more bottles of beer on the wall, No more bottles of beer...
+```
+
+```sh
+tree /etc/s6-overlay/s6-rc.d
+```
+
+```
+/etc/s6-overlay/s6-rc.d
+|-- beer
+|   |-- run
+|   `-- type
+`-- user
+    `-- contents.d
+        `-- beer
+```
+
+```sh
+tree /var/run/s6
+```
+
+```
+/var/run/s6
+|-- container_environment
+|   |-- BOTTLES
+|   |-- CWD
+|   |-- HOME
+|   |-- HOSTNAME
+|   |-- PATH
+|   `-- TERM
+|-- env-stage1
+|   `-- PATH
+|-- env-stage2
+|-- env-stage3
+|-- etc
+|   |-- cont-finish.d -> /etc/cont-finish.d
+|   |-- cont-init.d -> /etc/cont-init.d
+|   |-- fix-attrs.d -> /etc/fix-attrs.d
+|   `-- services.d -> /etc/services.d
+`-- services
+    `-- s6-fdholderd
+        |-- down
+        |-- event
+        |-- notification-fd
+        |-- rules
+        |   `-- uid
+        |       |-- 0
+        |       |   |-- allow
+        |       |   `-- env
+        |       |       |-- S6_FDHOLDER_GETDUMP
+        |       |       |-- S6_FDHOLDER_LIST
+        |       |       |-- S6_FDHOLDER_RETRIEVE_REGEX
+        |       |       |-- S6_FDHOLDER_SETDUMP
+        |       |       `-- S6_FDHOLDER_STORE_REGEX
+        |       `-- default
+        |           |-- allow
+        |           `-- env
+        |               `-- S6_FDHOLDER_LIST
+        |-- run
+        `-- supervise
+            |-- control
+            |-- death_tally
+            |-- lock
+            `-- status
+
+19 directories, 22 files
+```
 
 # TODOs, Notes, and Goals
 
