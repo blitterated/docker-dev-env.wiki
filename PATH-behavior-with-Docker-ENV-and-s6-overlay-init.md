@@ -12,6 +12,31 @@ All Dockerfiles add the following to the environment with ENV:
 * `PATH=$PATH:/opt/foo`
 * `FOOBAR=22`
 
+## UPDATE: It's intetional behavior
+
+Skarnet states in this [GitHub issue comment](zhttps://github.com/just-containers/s6-overlay/issues/388#issuecomment-1025319639) the correct ways to handle this in 3.0.0.2 and with a new variable in 3.1.0.0.
+
+>The thing is that it's always a mistake to import PATH from the host environment. It's not safe at all. To prevent that, s6-overlay v3.0.0.2 and later remove PATH from the list of imported variables, on purpose.
+>
+>By default, your services are started with a /command:/usr/bin:/bin PATH. With the current version, 3.0.0.2, you can change it by modifying the /etc/s6-overlay/config/global\_path variable; but users have reported that it wasn't a practical way of configuring it, so in the incoming version, 3.1.0.0 which will be out early this week, the global path is read from the S6\_GLOBAL\_PATH container variable instead - you can declare it in your Dockerfile.
+>
+>That said, your workaround isn't a workaround at all: it's the correct fix. Adapting the PATH to the needs of each service is the secure way of proceeding, and if the rest of your services are working, I encourage you to keep the PATH modification local to your java invocation. And it will work with 3.0.0.2 as well as 3.1.0.0 and hopefully any future version.
+
+Here's the original `run` script and the workaround script mentioned above:
+
+```sh
+#!/command/with-contenv sh
+
+java -version
+```
+
+```sh
+#!/command/with-contenv sh
+
+PATH=/opt/java/openjdk/bin:$PATH
+java -version
+```
+
 ## s6 3.0.0.2 with no `ENTRYPOINT`
 
 This one acts as the control in these experiments. It's almost moot to even install s6 for this particular iteration.
