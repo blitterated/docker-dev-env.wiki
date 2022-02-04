@@ -74,6 +74,7 @@
   * [s6-overlay 3.x +](https://github.com/just-containers/s6-overlay)
   * [s6-overlay README 2.2.0.3](https://github.com/just-containers/s6-overlay/blob/51467be3d14568e821d018fbb6ffeaf79479ef80/README.md)
   * [init.txt](https://github.com/just-containers/s6-overlay/blob/master/doc/init.txt)
+  * [Binary not found in PATH when using with-contenv #388](https://github.com/just-containers/s6-overlay/issues/388)
 * Trouble shooting
   * [Accessing environment variables from within scripts](https://github.com/just-containers/s6-overlay/issues/46)
 * Basics articles
@@ -89,6 +90,7 @@
   * [Writing a service script](https://github.com/just-containers/s6-overlay#writing-a-service-script)
   * [Logging](https://github.com/just-containers/s6-overlay#logging)
   * [How to setup a local s6-rc database and plug it into the supervision tree](https://forum.artixlinux.org/index.php/topic,3067.0.html)
+  * [Gentoo's s6-rc page (esp. Managed Services)](https://wiki.gentoo.org/wiki/S6-rc)
 * Other
   * [Building a skarnet.org s6 Init System](https://danmc.net/posts/s6-1/)
   * [Add online docs as man pages](https://qbsd.io/getting-started-with-s6-rc-on-freebsd.html)
