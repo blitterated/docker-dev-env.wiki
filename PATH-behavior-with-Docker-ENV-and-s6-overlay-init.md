@@ -1,16 +1,6 @@
-# $PATH behavior with Docker ENV and s6-overlay's init
+# \$PATH behavior with Docker ENV and s6-overlay's init
 
-Not sure if this is intentional behavior or not. I check it out with s6-overlay in the following permutations:
-
-* s6-overlay 3.0.0.2 with no `ENTRYPOINT`
-* s6-overlay 3.0.0.2 with `init` as `ENTRYPOINT`
-* s6-overlay 3.0.0.2 with `init` as `ENTRYPOINT` and `S6_KEEP_ENV=1`
-* s6-overlay 2.2.0.3 with `init` as `ENTRYPOINT`
-
-All Dockerfiles add the following to the environment with ENV:
-
-* `PATH=$PATH:/opt/foo`
-* `FOOBAR=22`
+Not sure if this is intentional behavior or not. I check it out with s6-overlay in a few different permutations.
 
 ## UPDATE: It's intetional behavior
 
@@ -37,7 +27,29 @@ PATH=/opt/java/openjdk/bin:$PATH
 java -version
 ```
 
-## s6 3.0.0.2 with no `ENTRYPOINT`
+Here's the above restated by skarnet in [another GitHub issue comment](https://github.com/just-containers/s6-overlay/issues/393#issuecomment-1028328286).
+
+>It is a mistake to import the PATH variable from the host container, even with `with-contenv` previous versions of s6-overlay accepted it, but we fixed that in v3 by removing PATH from the list of imported environment variables.
+>
+>The default PATH in your services is `/command:/usr/bin:/bin`; if you need other directories there, set an appropriate PATH in every service.
+You can also change the default PATH by modifying the `/etc/s6-overlay/config/global_path` in version 3.0.0.2, or via the `S6_GLOBAL_PATH` environment variable in version 3.1.0.0 which will be released soon (or in the s6-overlay git head).
+
+# The Experiments
+
+Here's the list of experiments:
+
+* s6-overlay 3.0.0.2 with no `ENTRYPOINT`
+* s6-overlay 3.0.0.2 with `init` as `ENTRYPOINT`
+* s6-overlay 3.0.0.2 with `init` as `ENTRYPOINT` and `S6_KEEP_ENV=1`
+* s6-overlay 2.2.0.3 with `init` as `ENTRYPOINT`
+
+All Dockerfiles add the following to the environment with ENV:
+
+* `PATH=$PATH:/opt/foo`
+* `FOOBAR=22`
+
+
+## s6-overlay 3.0.0.2 with no `ENTRYPOINT`
 
 This one acts as the control in these experiments. It's almost moot to even install s6 for this particular iteration.
 
@@ -137,7 +149,7 @@ HOSTNAME=c9c47300f41e
 root@c9c47300f41e:/# exit
 ```
 
-## s6 3.0.0.2 with `init` as `ENTRYPOINT` and `S6_KEEP_ENV=1`
+## s6-overlay 3.0.0.2 with `init` as `ENTRYPOINT` and `S6_KEEP_ENV=1`
 
 Dockerfile as here doc:
 
@@ -198,7 +210,7 @@ S6_KEEP_ENV=1
 _=/command/with-contenv
 ```
 
-## s6 2.2.0.3 with `init` as `ENTRYPOINT`
+## s6-overlay 2.2.0.3 with `init` as `ENTRYPOINT`
 
 Dockerfile as here doc:
 
