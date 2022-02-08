@@ -2,7 +2,10 @@ These don't really belong anywhere. They're mostly just temporary notes. Mostly.
 
 They're called blits because I've moved a chunk of memory around.
 
-## Quick test run commands
+
+## Docker Cheatsheet
+
+### Quick test run commands
 
 ```sh
 docker run -it --rm phusion/baseimage:focal-1.0.0 /sbin/my_init -- bash -l
@@ -16,33 +19,47 @@ docker run -it --rm --init dde bash
 ```
 
 
-## Common dev commands
+### Common dev commands
 
-#### Build the image
+Build the image:
 
 ```sh
 docker build -t dde .
 ```
 
-#### Run the image
+Run the image:
 
 ```sh
 docker run -it --rm --init dde /bin/bash
 ```
 
-#### Remove the image
+Remove the image:
 
 ```sh
 docker rmi dde
 ```
 
-## Delete all <none> <none> images at once
+### Delete all <none> <none> images at once
+
+newer way:
+
+```sh
+docker image prune
+```
+
+older way:
 
 ```sh
 docker rmi $(docker images -qf "dangling=true")
 ```
 
-## clone the wiki
+### Wipe out the build cache
+
+```sh
+docker builder prune -a
+```
+
+## Clone the wiki
 
 ```sh
 git clone git@ghblit:blitterated/docker_dev_env.wiki.git
@@ -164,6 +181,12 @@ Here's info about the `finish` script from the S6 [Service directories](http://s
 Skarnet weighs in on this at the end of his comment [in this GitHub issue](https://github.com/just-containers/s6-overlay/issues/388#issuecomment-1025319639):
 
 > Please `exec` your java invocation, though, so you don't have a shell staying around and intercepting signals from the supervisor.
+
+And again in [this GitHub issue comment](https://github.com/just-containers/s6-overlay/issues/382#issuecomment-1022518295)
+
+>if your interpreter is a shell, you should exec the last line, so the shell is replaced with your service instead of staying around.
+
+So does this apply if the interpreter is `execline`? Probably not since it essentially `exec`s every line.
 
 ## Future investigations
 
