@@ -361,7 +361,6 @@ RUN chmod +x /etc/services.d/beer/run && \
 RUN sed -i '$ s|$|:/opt/beer/|' \
     /etc/s6-overlay/config/global_path
 
-
 ENV BOTTLES=20
 
 ENTRYPOINT ["/init"]
@@ -571,18 +570,26 @@ EOF
 
 ### Create a `run` script to start the Beer Daemon.
 
-Currently all executables in a `run` script need fully qualified paths.
+By default, s6-overlay version 3 does not import the PATH variable. All executables in a `run` script require one of the following:
+
+- fully qualified paths in the `run` script.
+- paths already added to `/etc/s6-overlay/config/global_path`.
+- paths specified in `S6_GLOBAL_PATH` (3.1.0.0 and higher)
+
+we're just going with fully qualified paths in the executable.
 
 ```sh
 cat <<"EOF" > run
-#!/command/execlineb
+#!/command/with-contenv execlineb
 /opt/beer/beer.sh
 EOF
 ```
 
 ### Create a `finish` script to "finalize" the Beer Daemon's run.
 
-Currently all executables in a `finish` script need fully qualified paths. Still contrived.
+Executables in a `finish` script have the same path requirements as above. Still a contrived example, too.
+
+This one doesn't need `with-contenv`. There's no references to the environment paths or variables, just an `echo`.
 
 ```sh
 cat <<"EOF" > finish
@@ -629,8 +636,7 @@ COPY finish /etc/s6-overlay/s6-rc.d/beer/finish
 COPY beer /etc/s6-overlay/s6-rc.d/user/contents.d/beer
 COPY beer.sh /opt/beer/beer.sh
 
-ENV PATH=$PATH:/opt/beer \
-    BOTTLES=20
+ENV BOTTLES=20
 
 ENTRYPOINT ["/init"]
 EOF
@@ -642,31 +648,27 @@ Build the image.
 docker build -t s6_beer .
 ```
 
-### Observe the flow of beer
+### Troubleshooting
 
-Run a container.
-
-```sh
-docker run -it --rm s6_beer /bin/bash
-```
-
-### Stopping the beer daemon but leaving the container up
+Before we run a container, let's take a look at how we can troubleshoot any issues with the beer daemon service.
 
 `s6-rc` and `s6-rc-db` are used to interact with services and the service database
 
-Run the following to stop it. It marks the service as "one time only" and then sends a SIGTERM:
+#### Stopping/restarting the beer daemon while leaving the container up
+
+stop:
 
 ```sh
 s6-rc -d change beer
 ```
 
-You can restart it with this:
+start:
 
 ```sh
 s6-rc -u change beer
 ```
 
-Run one the following to list active (I think) services monitored by s6-rc:
+#### List active (I think) services monitored by s6-rc:
 
 ```sh
 s6-rc-db -c /run/s6/db list all
@@ -676,7 +678,33 @@ s6-rc -d list
 s6-rc -a list
 ```
 
+### Observe the flow of beer
 
+Run a container.
+
+```sh
+docker run -it --rm s6_beer /bin/bash
+```
+
+### Observe the flows from a distance with a Docker daemon and log tailing
+
+This is the same experiment as above, but we're running the beer daemon in a container that itself is running in daemon mode.
+
+```sh
+docker run -d --rm --name s6_beerdaemon s6_beer
+```
+
+Then tail the container's logs  with `docker logs`
+
+```sh
+docker logs --follow s6_beerdaemon
+```
+
+Use `Ctrl-C` to exit the log tailing. Stop the daemon withe the following.
+
+```sh
+docker stop s6_beerdaemon
+```
 
 ## Which way should we choose?
 
