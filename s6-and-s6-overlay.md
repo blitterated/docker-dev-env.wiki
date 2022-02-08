@@ -274,7 +274,7 @@ Another committer wrote the following about `with-contentenv` in an [article abo
 
 > Each service is started with a completely blank environment, and it’s up to you to setup the environment variables. When the container starts up, all the environment variables are saved to /var/run/s6/container_environment/. The s6-overlay has a script to re-import all of those environment variables – with-contenv. It loads the environment variables, then chainloads into another program – so I recommend just including it in your run script’s shebang (#!) line
 
-The real way to do this is to use [`envfile`](https://skarnet.org/software/execline/envfile.html) and provide a file with environment variables assignments inside, but I'm just trying to keep this simple. Also I didn't know about this at the time of writing this example.
+Another way to do this is to use [`envfile`](https://skarnet.org/software/execline/envfile.html) and provide a file with environment variables assignments inside, but I'm just trying to keep this simple. Also I didn't know about this at the time of writing this example.
 
 ```sh
 cat <<"EOF" > run
@@ -285,7 +285,7 @@ EOF
 
 ### Create a `finish` script to "finalize" the Beer Daemon's run.
 
-The example here is pretty contrived with `beer.sh` trapping SIGTERM, exiting, and then the `finish` script printing out a quick message.
+The example here is pretty contrived what with `beer.sh` trapping SIGTERM, exiting, and then this `finish` script printing out a quick message.
 
 ```sh
 cat <<"EOF" > finish
@@ -466,22 +466,38 @@ docker stop s6_beerdaemon
 
 s6 will copy `/etc/services.d/beer/` to `/var/run/s6/services/beer/` while starting up. See [here](https://stackoverflow.com/a/65865358) for a good review of this.
 
-Run the following to stop it. It marks the service as "one time only" and then sends a SIGTERM:
+Run one of the following to stop it:
+
+s6-overlay 2.2.0.3:
 
 ```sh
 s6-svc -Ot /var/run/s6/services/beer/
 ```
 
-You can restart it with this:
+s6-overlay 3.x.x.x:
+
+```sh
+s6-rc -d change legacy-services
+```
+
+You can restart it with one of these:
+
+s6-overlay 2.2.0.3:
 
 ```sh
 s6-svc -u /var/run/s6/services/beer/
 ```
 
+s6-overlay 3.x.x.x:
+
+```sh
+s6-rc -u change legacy-services
+```
+
 
 ## Configure the Beer Daemon to run under s6 with the s6-rc method
 
-s6-overlay (not s6) in version 3.0.0.x will automatically [compile a directory, a.k.a. service database, from services definitions](https://skarnet.org/software/s6-rc/s6-rc-compile.html) found in the  `/etc/s6-overlay/s6-rc.d/` directory on container start. With a typical s6 installation, it would be up to us to compile a directory manually with `s6-rc-compile`, but s6-overlay takes care of that for us. 
+s6-overlay (not s6) in version 3 will automatically [compile a directory, a.k.a. service database, from services definitions](https://skarnet.org/software/s6-rc/s6-rc-compile.html) found in the  `/etc/s6-overlay/s6-rc.d/` directory on container start. With a typical s6 installation, it would be up to us to compile a directory manually with `s6-rc-compile`, but s6-overlay takes care of that for us.
 
 From the [s6-overlay init doc](https://github.com/just-containers/s6-overlay/blob/2fbf5ce27264c7e355729794fa2404c8bc4a6f30/doc/init.txt#L37-L47):
 
