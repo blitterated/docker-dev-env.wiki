@@ -268,9 +268,9 @@ s6 uses the `/etc/services.d/` directory for managing services. Each subdirector
 
 We'll need to chain from `with-contenv` into the runtime, `execlineb`, in the `run` script code in order for `beer.sh` to be able to "see" the value of the `BOTTLES` environment variable. s6 cleans the environment by default before starting services, and `with-contenv` brings it all back. 
 
-See [here](https://github.com/just-containers/s6-overlay/issues/46#issuecomment-97331642) for a committer's recommendation to use `with-contentenv` in reply to a user's issue with environment variable visibility in the `run` script.
+See [here](https://github.com/just-containers/s6-overlay/issues/46#issuecomment-97331642) for a committer's recommendation to use `with-contenv` in reply to a user's issue with environment variable visibility in the `run` script.
 
-Another committer wrote the following about `with-contentenv` in an [article about s6](https://tutumcloud.wordpress.com/2015/05/20/s6-made):
+Another committer wrote the following about `with-contenv` in an [article about s6](https://tutumcloud.wordpress.com/2015/05/20/s6-made):
 
 > Each service is started with a completely blank environment, and it’s up to you to setup the environment variables. When the container starts up, all the environment variables are saved to /var/run/s6/container_environment/. The s6-overlay has a script to re-import all of those environment variables – with-contenv. It loads the environment variables, then chainloads into another program – so I recommend just including it in your run script’s shebang (#!) line
 
@@ -333,7 +333,7 @@ EOF
 The s6-overlay version 3 Dockerfile will need to do a couple of things differently than the version 2 Dockerfile.
 
 - mark the `run` and `finish` scripts as executable.
-- add `\opt\beer` to the `global_path` file.
+- add `/opt/beer/` to the `global_path` file.
 
 Alternatively, you could `chmod +x` both `run` and `finish` before copying them to the image. You could also explicitly specify `\opt\beer` in the executable path in both `run` and `finish` as well. Neither one would probably break backwards compatibility with s6-overlay v2.
 
@@ -676,6 +676,20 @@ s6-rc-db -c /run/s6/db list all
 s6-rc -d list
 
 s6-rc -a list
+```
+
+#### Manually running service scripts
+
+Commands to examine and run service scripts after s6-overlay has copied them to the runtime location.
+
+s6-overlay will compile services found in  `/etc/s6-overlay/s6-rc.d/` into a database found at `/run/s6/db/servicedirs/` while starting up.
+
+You really shouldn't ever do this, but sometimes it's handy for troubleshooting.
+
+run the service once manually:
+
+```sh
+/run/s6/db/servicedirs/beer/run
 ```
 
 ### Observe the flow of beer
