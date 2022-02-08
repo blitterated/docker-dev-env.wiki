@@ -335,7 +335,7 @@ The s6-overlay version 3 Dockerfile will need to do a couple of things different
 - mark the `run` and `finish` scripts as executable.
 - add `/opt/beer/` to the `global_path` file.
 
-Alternatively, you could `chmod +x` both `run` and `finish` before copying them to the image. You could also explicitly specify `\opt\beer` in the executable path in both `run` and `finish` as well. Neither one would probably break backwards compatibility with s6-overlay v2.
+Alternatively, you could `chmod +x` both `run` and `finish` before copying them to the image. You could also explicitly specify `/opt/beer/` in the executable path in both `run` and `finish` as well. Neither one would probably break backwards compatibility with s6-overlay v2.
 
 ```sh
 cat <<"EOF" > Dockerfile
