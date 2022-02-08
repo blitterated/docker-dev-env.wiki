@@ -294,7 +294,7 @@ echo You don't have to go home, but you can't stay here!
 EOF
 ```
 
-### Create and build the image
+### Create a Dockerfile
 
 The Dockerfile does the following:
 
@@ -303,34 +303,7 @@ The Dockerfile does the following:
 
 It also supplies the container with a number of bottles of beer to start with in the BOTTLES environment variable
 
-s6-overlay 3.0.0.2 version:
-
-```sh
-cat <<"EOF" > Dockerfile
-FROM ubuntu
-
-RUN apt update && apt --yes upgrade && \
-    apt install --yes tar xz-utils
-
-ARG S6_OVERLAY_VERSION=3.0.0.2
-
-ADD https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch-${S6_OVERLAY_VERSION}.tar.xz /tmp
-RUN tar -C / -Jxpf /tmp/s6-overlay-noarch-${S6_OVERLAY_VERSION}.tar.xz
-ADD https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-x86_64-${S6_OVERLAY_VERSION}.tar.xz /tmp
-RUN tar -C / -Jxpf /tmp/s6-overlay-x86_64-${S6_OVERLAY_VERSION}.tar.xz
-
-COPY run /etc/services.d/beer/run
-COPY finish /etc/services.d/beer/finish
-COPY beer.sh /opt/beer/beer.sh
-
-ENV PATH=$PATH:/opt/beer \
-    BOTTLES=20
-
-ENTRYPOINT ["/init"]
-EOF
-```
-
-s6-overlay 2.2.0.3 version
+#### s6-overlay 2.2.0.3 version
 
 ```sh
 cat <<"EOF" > Dockerfile
@@ -355,10 +328,122 @@ ENTRYPOINT ["/init"]
 EOF
 ```
 
-Build the image.
+#### s6-overlay 3.0.0.2 version
+
+The s6-overlay version 3 Dockerfile will need to do a couple of things differently than the version 2 Dockerfile.
+
+- mark the `run` and `finish` scripts as executable.
+- add `\opt\beer` to the `global_path` file.
+
+Alternatively, you could `chmod +x` both `run` and `finish` before copying them to the image. You could also explicitly specify `\opt\beer` in the executable path in both `run` and `finish` as well. Neither one would probably break backwards compatibility with s6-overlay v2.
+
+```sh
+cat <<"EOF" > Dockerfile
+FROM ubuntu
+
+RUN apt update && apt --yes upgrade && \
+    apt install --yes tar xz-utils
+
+ARG S6_OVERLAY_VERSION=3.0.0.2
+
+ADD https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-noarch-${S6_OVERLAY_VERSION}.tar.xz /tmp
+RUN tar -C / -Jxpf /tmp/s6-overlay-noarch-${S6_OVERLAY_VERSION}.tar.xz
+ADD https://github.com/just-containers/s6-overlay/releases/download/v${S6_OVERLAY_VERSION}/s6-overlay-x86_64-${S6_OVERLAY_VERSION}.tar.xz /tmp
+RUN tar -C / -Jxpf /tmp/s6-overlay-x86_64-${S6_OVERLAY_VERSION}.tar.xz
+
+COPY run /etc/services.d/beer/run
+COPY finish /etc/services.d/beer/finish
+COPY beer.sh /opt/beer/beer.sh
+
+RUN chmod +x /etc/services.d/beer/run && \
+    chmod +x /etc/services.d/beer/finish
+
+RUN sed -i '$ s|$|:/opt/beer/|' \
+    /etc/s6-overlay/config/global_path
+
+
+ENV BOTTLES=20
+
+ENTRYPOINT ["/init"]
+EOF
+```
+
+### Build the image
 
 ```sh
 docker build -t s6_beer .
+```
+
+### Troubleshooting
+
+Before we run a container, let's take a look at how we can troubleshoot any issues with the beer daemon service.
+
+#### Stopping/restarting the beer daemon while leaving the container up
+
+This will stop any error messages from being display in the console (STDERR) while trying to troubleshoot.
+
+##### s6-overlay 2.2.0.3
+
+stop:
+
+```sh
+s6-svc -Ot /var/run/s6/services/beer/
+```
+
+start:
+
+```sh
+s6-svc -u /var/run/s6/services/beer/
+```
+
+##### s6-overlay 3.x.x.x
+
+stop:
+
+```sh
+s6-rc -d change legacy-services
+```
+
+start:
+
+```sh
+s6-rc -u change legacy-services
+```
+
+#### Manually running service scripts
+
+Commands to examine and run service scripts after s6-overlay has copied them to the runtime location.
+
+##### s6-overlay version 2
+
+s6-overlay will copy `/etc/services.d/beer/` to `/var/run/s6/services/beer/` while starting up. See [here](https://stackoverflow.com/a/65865358) for a good review of this.
+
+list service directory:
+
+```sh
+ls /var/run/s6/services/beer/
+```
+
+run the service once manually:
+
+```sh
+/var/run/s6/services/beer/run
+```
+
+##### s6-overlay version 3
+
+s6-overlay will copy `/etc/services.d/beer/` to `/run/s6/legacy-services/beer/` while starting up.
+
+list service directory:
+
+```sh
+ls /run/s6/legacy-services/beer/
+```
+
+run the service once manually:
+
+```sh
+/run/s6/legacy-services/beer/run
 ```
 
 ### Observe the flow of beer
@@ -461,39 +546,6 @@ Use `Ctrl-C` to exit the log tailing. Stop the daemon withe the following.
 ```sh
 docker stop s6_beerdaemon
 ```
-
-### Stopping the beer daemon but leaving the container up
-
-s6 will copy `/etc/services.d/beer/` to `/var/run/s6/services/beer/` while starting up. See [here](https://stackoverflow.com/a/65865358) for a good review of this.
-
-Run one of the following to stop it:
-
-s6-overlay 2.2.0.3:
-
-```sh
-s6-svc -Ot /var/run/s6/services/beer/
-```
-
-s6-overlay 3.x.x.x:
-
-```sh
-s6-rc -d change legacy-services
-```
-
-You can restart it with one of these:
-
-s6-overlay 2.2.0.3:
-
-```sh
-s6-svc -u /var/run/s6/services/beer/
-```
-
-s6-overlay 3.x.x.x:
-
-```sh
-s6-rc -u change legacy-services
-```
-
 
 ## Configure the Beer Daemon to run under s6 with the s6-rc method
 
