@@ -58,6 +58,21 @@ docker rmi $(docker images -qf "dangling=true")
 ```sh
 docker builder prune -a
 ```
+### Flatten an image
+
+The old export/import trick:
+
+```sh
+CONT_ID=$(docker create orig_image_name)
+docker export $CONT_ID | docker import - lean_image_name
+docker rm $CONT_ID
+```
+
+Run the flattened image:
+
+```sh
+docker run -it --rm lean_image_name /bin/bash
+```
 
 ## Clone the wiki
 
