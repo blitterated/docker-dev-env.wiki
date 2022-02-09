@@ -74,6 +74,40 @@ Run the flattened image:
 docker run -it --rm lean_image_name /bin/bash
 ```
 
+### Attaching, detaching, and running detached commands
+
+[Good explanation of what `-it` means](https://stackoverflow.com/a/26181666)
+
+Run a daemonized container and capture it's ID:
+
+```sh
+CONT_ID=$(docker run -itd --rm ubuntu /bin/bash)
+```
+
+Attach to the container:
+
+```sh
+docker attach $CONT_ID
+```
+
+`Ctrl-d` or typing `exit` at the console with shut the container down. Detach again with `Ctrl-p` `Ctrl-q`.
+
+Execute a command on the container without attaching:
+
+```sh
+docker exec -d $CONT_ID touch /tmp/foo
+```
+
+Attach and verify the container is still running and that the command above ran:
+
+```sh
+docker attach $CONT_ID
+
+root@7aaaec656f58:/# ls /tmp
+foo
+```
+
+
 ## Clone the wiki
 
 ```sh
