@@ -585,6 +585,12 @@ cat <<"EOF" > run
 EOF
 ```
 
+s6-overlay version 3 requires `run` to be marked executable
+
+```sh
+chmod +x run
+```
+
 ### Create a `finish` script to "finalize" the Beer Daemon's run.
 
 Executables in a `finish` script have the same path requirements as above. Still a contrived example, too.
@@ -596,6 +602,12 @@ cat <<"EOF" > finish
 #!/command/execlineb
 echo You don't have to go home, but you can't stay here!
 EOF
+```
+
+s6-overlay version 3 requires `finish ` to be marked executable
+
+```sh
+chmod +x finish
 ```
 
 ### Create an empty file who's name will let s6 know about the Beer Daemon's service definition.
