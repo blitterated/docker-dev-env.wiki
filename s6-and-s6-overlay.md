@@ -604,7 +604,7 @@ echo You don't have to go home, but you can't stay here!
 EOF
 ```
 
-s6-overlay version 3 requires `finish ` to be marked executable
+s6-overlay version 3 requires `finish` to be marked executable
 
 ```sh
 chmod +x finish
