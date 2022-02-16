@@ -261,6 +261,8 @@ docker exec -it $DDE_ID /bin/bash
 
 Thus began an hour long rabbit hole exploring why the paths don't work with s6-overlay and `docker exec`.
 
+Details are available in `s6-overlay,-docker-exec,-and-PATH.md`
+
 ```
 root@061ffe08fe7b:/project# gradle --status
 bash: gradle: command not found
