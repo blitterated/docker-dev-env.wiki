@@ -4,13 +4,9 @@ Creating a development environment in Docker requires that we juggle two context
 
 Here we're going to take an iterative approach to building these up. Then at the end, we should have a complete set of files for the Docker development environment, as well as a scaffolded project directory. All the appropriate mappings between the two will be setup as well.
 
-### Create project dirs:
+## First, build a Java and Gradle dev image
 
-```sh
-mkdir dde_gradle
-cd dde_gradle
-mkdir dev_env
-```
+This first part avoids creating any files. Everything is done in heredocs. Because I'm a maniac. It also helps me separate the Docker Dev context from the Project Dev context. Later all of this will be broken out into its own project with a Dockerfile and supporting files.
 
 ### Build a dev image based on dde that installs java and gradle, and configures the environment.
 
@@ -114,6 +110,8 @@ Welcome to Gradle 7.4!
 ...
 ```
 
+That's enough testing. Shut down the container.
+
 ### Expand the dev image to configure Gradle as an s6-rc.d service.
 
 We're just going to cram the necessary files into the script below as heredocs. Heredocs in a heredoc.
@@ -177,6 +175,7 @@ RUN chmod +x ${GR_SVC_DIR}/finish
 
 RUN touch ${S6_SVC_DIR}/user/contents.d/gradle
 
+#ENV S6_KEEP_ENV=1
 
 # Don't override ENTRYPOINT
 EOB
@@ -225,3 +224,58 @@ ps x | grep gradle
    35 ?        Ssl    0:02 /opt/jdk-17.0.2/bin/java -Xmx64m -Xms64m -Dorg.gradle.appname=gradle -classpath /opt/gradle-7.4/lib/gradle-launcher-7.4.jar org.gradle.launcher.GradleMain --foreground
   164 pts/0    S+     0:00 grep gradle
 ```
+
+Looks like we're good to go. Shut down the container.
+
+## Next, create a project directory and gin up some source code.
+
+### Create a project directory:
+
+```sh
+mkdir dde_gradle
+cd dde_gradle
+```
+
+### Prepare to gin up some source code.
+
+This is where it gets a little tricky. We're going to be following [Gradle's Building Java Applications Sample](https://docs.gradle.org/current/samples/sample_building_java_applications.html), which nearly immediately starts with the `gradle init` scaffolding command. Before we can do that we need to:
+
+1. Start up a container with a bind mount to our source code directory.
+2. Figure out a way to run `gradle init` in the mapped directory inside the container.
+
+####  Start up a container with a bind mount to our source code directory
+
+This is easy enough. We'll just mount the current working directory into a folder in the container called `/project`.
+
+To avoid needing a name, we'll just capture the container id in an environment variable called `DDE_ID`.
+
+```sh
+DDE_ID=$(docker run -d --rm -v "$(pwd)":/project -w /project java_gradle)
+```
+
+Let's test it out by `docker exec`ing a shell into the container daemon and checking `gradle --status`.
+
+```sh
+docker exec -it $DDE_ID /bin/bash
+```
+
+Thus began an hour long rabbit hole exploring why the paths don't work with s6-overlay and `docker exec`.
+
+```
+root@061ffe08fe7b:/project# gradle --status
+bash: gradle: command not found
+root@061ffe08fe7b:/project# with-contenv gradle --status
+bash: with-contenv: command not found
+root@061ffe08fe7b:/project# /command/with-contenv gradle --status
+execlineb: fatal: unable to exec ifelse: No such file or directory
+root@061ffe08fe7b:/project# /opt/gradle-7.4/bin/gradle --status
+   PID STATUS   INFO
+    35 IDLE     7.4
+root@061ffe08fe7b:/project# echo $PATH
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+```
+
+There's two approaches available here:
+
+1. use a `.bash_profile` and `.bashrc`.
+2. install the s6-overlay symlinks tarball so all the commands in `/command` are available at `/usr/bin`.
