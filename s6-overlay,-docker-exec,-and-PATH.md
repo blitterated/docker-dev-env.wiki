@@ -1,4 +1,4 @@
-Does s6-overlay version 3 break `docker exec`? Is this intentional? Or is this just Operator Erroron my part?
+Does s6-overlay version 3 break `docker exec`? Is this intentional? Or is this just Operator Error on my part?
 
 ## s6-overlay version 3
 
