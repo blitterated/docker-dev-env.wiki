@@ -261,7 +261,7 @@ docker exec -it $DDE_ID /bin/bash
 
 Thus began an hour long rabbit hole exploring why the paths don't work with s6-overlay and `docker exec`.
 
-Details are available in `s6-overlay,-docker-exec,-and-PATH.md`
+Details are available in `s6-overlay,-docker-exec,-and-PATH.md`. The gist is that `docker exec` uses `/bin/sh` to execute a command, and none of the typical methods to load an environment get called (PAM, Bash, s6, etc.). This means that `/command` never gets added to `PATH` which breaks `with-contenv`, so we can't even use that to get to our executable.
 
 ```
 root@061ffe08fe7b:/project# gradle --status
@@ -277,7 +277,7 @@ root@061ffe08fe7b:/project# echo $PATH
 /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ```
 
-There's two approaches available here:
+There's two approaches available here if we're sticking with `docker exec`. I haven't looked at `sshd` too much, but it seems like that reads it's own environment files for it's environment configuration.
 
 1. use a `.bash_profile` and `.bashrc`.
 2. install the s6-overlay symlinks tarball so all the commands in `/command` are available at `/usr/bin`.
