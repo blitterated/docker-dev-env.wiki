@@ -3,7 +3,7 @@
 It's had many names over the years on Mac: boot2docker, Moby, LinuxKit...
 
 ```
-docker run -it --rm --init --mount type=bind,source="$(pwd)",target=/foo ubuntu bash
+docker run -it --rm --privileged --pid=host justincormack/nsenter1
 ```
 
 ### connect to serial tty on mac using c-kermit
