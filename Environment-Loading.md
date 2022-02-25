@@ -1,21 +1,18 @@
-- Why?
-  - asking wrong questions like "why doesn't `docker exec` load env from `.bashrc` or from `profile.d`?
+Why does this article exist? I was having issues with s6 and `docker exec`. Exec'ing a shell against a daemonized container was leaving off `/command` from the path. I didn't know enough about Linux initialization, so I was asking wrong questions like "why doesn't `docker exec` load environment values from `.bashrc` or from `profile.d`?
 
-- What's an interactive shell?
-- What's a login shell?
-- Are permutations of the above possible?
+I needed to understand the following:
 
-- Evironment Loading
-    - In Linux
-      - What are the files used to load environment variables?
-      - When are they and their vars/values loaded?
-    - In Docker
-      - What are the files used to load environment variables?
-      - When are they and their vars/values loaded?
-
+- Shell types
+  - What's an interactive shell?
+  - What's a login shell?
+  - Are permutations of the above possible?
 - How does `docker exec` work?
+- Evironment Loading
+    - What are the files used to load environment variables?
+    - When are they and their vars/values loaded?
+    - Is there a difference with the above two between Linux and Docker?
 
-## Types of Shells
+## Shell Types
 
 There are a couple of important shell qualities to learn about. Shells can be either Login or Nonlogin. And shells can either be Interactive or Noninteractive.
 
@@ -136,38 +133,6 @@ bash -lc 'echo $-; shopt login_shell'
 - [Differentiate Interactive login and non-interactive non-login shell](https://askubuntu.com/a/879400)
 - [Why are scripts in /etc/profile.d/ being ignored (system-wide bash aliases)?](https://askubuntu.com/a/438170)
 - [Shell Types Grid](https://classpage.dmorgan.us/linadmin/labs/safe-remote-poweroff/shell-types.png)
-
-## How the Environment Loads
-
-### PAM
-PAM authentication uses `pam_env.so` to load the environment each time a user logs in.
-
-- `/etc/environment` - read during any login.
-- `/etc/security/pam_env.conf` -  read during any login. can override `/etc/environment`.
-- `~/.pam_environment` - read during a specific user's  login.
-
-### References
-
-- [Setting PATH variable in /etc/environment vs .profile](https://askubuntu.com/a/866240)
-- [Why doesn't /etc/environment work for systemd services](https://unix.stackexchange.com/a/584090)
-- [How to reload /etc/environment without rebooting?](https://superuser.com/a/339652)
-- [Environment variables - Arch wiki](https://wiki.archlinux.org/title/environment_variables)
-
-### BASH and compatible shells
-
-- `/etc/bash.bashrc`
-- `/etc/profile`
-- `/etc/profile.d/*.sh` - files with `.sh` extension in `/etc/profile.d` are executed:
-  - when ever a bash login shell is entered
-     - console
-     - ssh
-  - when a desktop session loads
-- `$BASH_ENV`
-
-### References
-
-- [Where is $BASH_ENV usually set?](https://serverfault.com/a/593487)
-- [Unix Power Tools: Login Shells, Interactive Shells](https://docstore.mik.ua/orelly/unix3/upt/ch03_04.htm)
 
 
 ## How docker exec works
@@ -293,7 +258,7 @@ docker run -it --rm --privileged --pid=host justincormack/nsenter1
 Run `pstree` with `-p` for PIDs. It's all `containerd` related process unless you run `pstree 0` to see the kernel threads as well.
 
 ```sh
-stree -p
+pstree -p
 ```
 
 ```
@@ -378,6 +343,38 @@ Then there's this little tidbit from a [docker blog post regarding `containerd`]
 > Since there is no such thing as Linux containers in the kernelspace, containers are various kernel features tied together, when you are building a large platform or distributed system you want an abstraction layer between your management code and the syscalls and duct tape of features to run a container.  That is where containerd lives.  It provides a client layer of types that platforms can build on top of without ever having to drop down to the kernel level.  It’s so much nicer towork with Container, Task, and Snapshot types than it is to manage calls to clone() or mount().
 
 So it would appear the docker daemon simply adds a process to a paired cgroup and namespace that make up a container when using `docker exec` via `containerd`. Now we can see why both `docker-init` and `bash` were top level processes when viewed from within the container.
+
+## How the Environment Loads
+
+### PAM
+PAM authentication uses `pam_env.so` to load the environment each time a user logs in.
+
+- `/etc/environment` - read during any login.
+- `/etc/security/pam_env.conf` -  read during any login. can override `/etc/environment`.
+- `~/.pam_environment` - read during a specific user's  login.
+
+### References
+
+- [Setting PATH variable in /etc/environment vs .profile](https://askubuntu.com/a/866240)
+- [Why doesn't /etc/environment work for systemd services](https://unix.stackexchange.com/a/584090)
+- [How to reload /etc/environment without rebooting?](https://superuser.com/a/339652)
+- [Environment variables - Arch wiki](https://wiki.archlinux.org/title/environment_variables)
+
+### BASH and compatible shells
+
+- `/etc/bash.bashrc`
+- `/etc/profile`
+- `/etc/profile.d/*.sh` - files with `.sh` extension in `/etc/profile.d` are executed:
+  - when ever a bash login shell is entered
+     - console
+     - ssh
+  - when a desktop session loads
+- `$BASH_ENV`
+
+### References
+
+- [Where is $BASH_ENV usually set?](https://serverfault.com/a/593487)
+- [Unix Power Tools: Login Shells, Interactive Shells](https://docstore.mik.ua/orelly/unix3/upt/ch03_04.htm)
 
 ## The Big Conclusion
 
