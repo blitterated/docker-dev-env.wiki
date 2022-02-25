@@ -1,10 +1,143 @@
-- What are the files used to load environment variables?
-- When are they and their vars/values loaded?
+- Why?
+  - asking wrong questions like "why doesn't `docker exec` load env from `.bashrc` or from `profile.d`?
+
 - What's an interactive shell?
 - What's a login shell?
 - Are permutations of the above possible?
-- How does `docker exec` work? `/bin/sh`?
 
+- Evironment Loading
+    - In Linux
+      - What are the files used to load environment variables?
+      - When are they and their vars/values loaded?
+    - In Docker
+      - What are the files used to load environment variables?
+      - When are they and their vars/values loaded?
+
+- How does `docker exec` work?
+
+## Types of Shells
+
+There are a couple of important shell qualities to learn about. Shells can be either Login or Nonlogin. And shells can either be Interactive or Noninteractive.
+
+### Login/Nonlogin
+
+#### Login Shells
+
+Login shells are created when you log on to a system from a terminal. In other words, you're at a login prompt, you enter your credentials, and now your at a shell prompt.
+
+These can be created by:
+
+- logging in to an actual serial terminal connected to a port
+- logging into a virtual terminal running a `/bin/getty` process
+- logging in via `ssh` or `telnet`
+
+#### Nonlogin Shells
+
+Nonlogin shells are created by starting a new subshell from a login shell, e.g. running `bash` or `sh` from a prompt. They can also be created by opening a terminal session in a windowing system where you're already logged in.
+
+### Interactive/Noninteractive
+
+#### Interactive Shells
+
+An Interactive shell is meant to process commands from the command line as they're typed in. They also have STDOUT and STDERR bound to the shell's terminal by default.
+
+#### Noninteractive Shells
+
+A Noninteractive shell is typically a shell that is processing commands in a script or directly passed to the shell. It's a shell that the user won't be interacting with directly.
+
+These can be created by:
+
+- passing a shell script as an argument on the shell's invocation
+   - `bash somescript.sh`
+- passing a command as an argument on the shell's invocation
+   - `bash -c 'echo foo'`
+
+### Four Permutations
+
+The answer to this [StackExchange question](https://askubuntu.com/a/879400) sums these up quite well:
+
+> - __interactive login shell:__ You log into a remote computer via, for example `ssh`. Alternatively, you drop to a tty on your local machine (`Ctrl`+`Alt`+`F1`) and log in there.
+>
+> - __interactive non-login shell:__ Open a new terminal.
+>
+> - __non-interactive non-login shell:__ Run a script. All scripts run in their own subshell and this shell is not interactive. It only opens to execute the script and closes immediately once the script is finished.
+>
+> - __non-interactive login shell:__ This is extremely rare, and you're unlikey to encounter it. One way of launching one is `echo command | ssh server`. When ssh is launched without a command (so `ssh` instead of `ssh command` which will run `command` on the remote shell) it starts a login shell. If the `stdin` of the `ssh` is not a tty, it starts a non-interactive shell. This is why `echo command | ssh server` will launch a non-interactive login shell. You can also start one with `bash -l -c command`.
+
+### Detecting shell type
+
+The same [StackExchange question](https://askubuntu.com/a/879400) shows how we can detect the shell's type from the command line.
+
+> You can test for the various types of shell as follows:
+>
+>- Is this shell interactive?
+>
+>  Check the contents of the `$-` variable. For interactive shells, it will include i:
+>
+>  ```sh
+> ## Normal shell, just running a command in a terminal: interactive
+$ echo $-
+himBHs
+## Non interactive shell
+$ bash -c 'echo $-'
+hBc
+   ```
+>
+>- Is this a login shell?
+>
+>  There is no portable way of checking this but, for bash, you can check if the login_shell option is set:
+>
+>  ```sh
+> ## Normal shell, just running a command in a terminal: interacive
+$ shopt login_shell
+login_shell     off
+## Login shell;
+$ ssh localhost
+$ shopt login_shell
+login_shell     on
+   ```
+>
+>Putting all this together, here's one of each possible type of shell:
+>
+> ```sh
+## Interactive, non-login shell. Regular terminal
+$ echo $-; shopt login_shell
+himBHs
+login_shell     off
+>
+> ## Interactive login shell
+$ bash -l
+$ echo $-; shopt login_shell
+himBHs
+login_shell     on
+>
+> ## Non-interactive, non-login shell
+$ bash -c 'echo $-; shopt login_shell'
+hBc
+login_shell     off
+>
+> ## Non-interactive login shell
+$ echo 'echo $-; shopt login_shell' | ssh localhost
+Pseudo-terminal will not be allocated because stdin is not a terminal.
+hBs
+login_shell     on
+```
+
+The last example, Non-interactive login shell, could also be demonstrated with:
+
+```sh
+bash -lc 'echo $-; shopt login_shell'
+```
+
+### References
+
+- [Unix Power Tools: Login Shells, Interactive Shells](https://docstore.mik.ua/orelly/unix3/upt/ch03_04.htm)
+- [Different shell types: interactive, non-interactive, login](https://www.vanimpe.eu/2014/01/18/different-shell-types-interactive-non-interactive-login/)
+- [Differentiate Interactive login and non-interactive non-login shell](https://askubuntu.com/a/879400)
+- [Why are scripts in /etc/profile.d/ being ignored (system-wide bash aliases)?](https://askubuntu.com/a/438170)
+- [Shell Types Grid](https://classpage.dmorgan.us/linadmin/labs/safe-remote-poweroff/shell-types.png)
+
+## How the Environment Loads
 
 ### PAM
 PAM authentication uses `pam_env.so` to load the environment each time a user logs in.
@@ -13,7 +146,7 @@ PAM authentication uses `pam_env.so` to load the environment each time a user lo
 - `/etc/security/pam_env.conf` -  read during any login. can override `/etc/environment`.
 - `~/.pam_environment` - read during a specific user's  login.
 
-Refs
+### References
 
 - [Setting PATH variable in /etc/environment vs .profile](https://askubuntu.com/a/866240)
 - [Why doesn't /etc/environment work for systemd services](https://unix.stackexchange.com/a/584090)
@@ -31,6 +164,221 @@ Refs
   - when a desktop session loads
 - `$BASH_ENV`
 
-Refs
+### References
 
 - [Where is $BASH_ENV usually set?](https://serverfault.com/a/593487)
+- [Unix Power Tools: Login Shells, Interactive Shells](https://docstore.mik.ua/orelly/unix3/upt/ch03_04.htm)
+
+
+## How docker exec works
+
+### Image for experiments
+
+#### build an image
+
+```sh
+docker build -t dckr_exec -<<"EOB"
+FROM ubuntu
+
+RUN apt update && apt --yes upgrade && \
+    apt install --yes htop psmisc
+
+EOB
+```
+
+### examine process tree in a container
+
+#### start up a daemon container
+
+We'll fire up a container running `/bin/sh`. `-d` will run it in daemon mode, and `-t` will attach a tty to keep the process from exiting immediately.
+
+```sh
+CNT_ID=$(docker run -td --rm dckr_exec /bin/sh)
+```
+
+Alternatively, we can run a container with the additional `--init` flag to have the tini based `docker-init` running as PID 1 instead.
+
+```sh
+CNT_ID=$(docker run -td --rm --init dckr_exec /bin/sh)
+```
+
+[How to keep Docker container running after starting services?](https://stackoverflow.com/a/36872226)
+
+#### Open a bash shell on the daemon container with a `docker exec`.
+
+```sh
+docker exec -it $CNT_ID /bin/bash
+```
+
+Let's try different ways to view the process tree within the container.
+
+#### htop
+
+Run `htop` and switch to process tree view (F5). Note that `/bin/bash` is a top level process next to the original `/bin/sh`.
+
+```
+  PID USER      PRI  NI  VIRT   RES   SHR S CPU% MEM%   TIME+  Command
+    1 root       20   0  2616   608   540 S  0.0  0.0  0:00.02 /bin/sh
+    8 root       20   0  4116  3412  2960 S  0.0  0.2  0:00.02 /bin/bash
+   16 root       20   0  5512  4080  2888 R  0.0  0.2  0:00.05 `- htop
+```
+
+Here's `htop` again, but with the `--init` flag passed to `docker run`.  Note that `/bin/bash` is again a top level process, and doesn't fall under `/sbin/docker-init`.
+
+```
+  PID USER      PRI  NI  VIRT   RES   SHR S CPU% MEM%   TIME+  Command
+    1 root       20   0  1020     4     0 S  0.0  0.0  0:00.03 /sbin/docker-init -- /bin/sh
+    7 root       20   0  2616   612   540 S  0.0  0.0  0:00.00 `- /bin/sh
+    8 root       20   0  4116  3488  3032 S  0.0  0.2  0:00.02 /bin/bash
+   16 root       20   0  5512  4052  2868 R  0.0  0.2  0:00.05 `- htop
+```
+
+#### pstree
+
+`pstree` is part of the `psmisc` package. It shows a view similar to `htop`'s tree view, but it makes the assumption that all processes decend from PID 1. That means that we won't see any processes in the container started by `docker exec`...
+
+```
+root@e3369ab4bc21:/# pstree
+docker-init---sh
+```
+
+... unless we employ a trick. We'll give `pstree` the PID of `0`.
+
+```
+root@e3369ab4bc21:/# pstree 0
+?-+-bash---pstree
+  `-docker-init---sh
+```
+
+#### ps
+
+Here's some interesting flags for `ps`.
+
+```
+-a        Write information for all processes associated with terminals.
+-e        Write information for all processes.
+-f        Generate a full listing (PID & PPID)
+--forest  Show listing as a tree.
+```
+
+The results aren't quite as nice as the above two options though. But with PID and PPID, we get what we need.
+
+```
+root@e3369ab4bc21:/# ps -aef --forest
+UID        PID  PPID  C STIME TTY          TIME CMD
+root         8     0  0 04:13 pts/1    00:00:00 /bin/bash
+root        31     8  0 22:47 pts/1    00:00:00  \_ ps -aef --forest
+root         1     0  0 04:13 pts/0    00:00:09 /sbin/docker-init -- /bin/sh
+root         7     1  0 04:13 pts/0    00:00:00 /bin/sh
+```
+
+#### References
+
+- [Linux Containers and Docker pstree](https://blog.afoolishmanifesto.com/posts/linux-containers-and-docker-pstree/)
+- [Docker pstree: From The Inside](https://blog.afoolishmanifesto.com/posts/docker-pstree-from-the-inside/)
+- [How to find the Parent Process ID in Linux](https://www.serverlab.ca/tutorials/linux/administration-linux/how-to-find-the-parent-process-id-with-bash/)
+
+### examine process tree from outside a container
+
+Since I'm on a Mac, I'll need to used nsenter1 to poke around the LinuxKit instance hosting the container.
+
+#### Take the Red Pill
+
+Open a different terminal and run the following:
+
+```sh
+docker run -it --rm --privileged --pid=host justincormack/nsenter1
+```
+
+Run `pstree` with `-p` for PIDs. It's all `containerd` related process unless you run `pstree 0` to see the kernel threads as well.
+
+```sh
+stree -p
+```
+
+```
+init(1)-+-containerd(870)
+        |-containerd-shim(890)
+        |-containerd-shim(940)---allowlist(960)
+        |-containerd-shim(985)
+        |-containerd-shim(1032)---devenv-server(1064)
+        |-containerd-shim(1098)---dhcpcd(1120)
+        |-containerd-shim(1147)---diagnosticsd(1169)---sh(1238)
+        |-containerd-shim(1193)---dns-forwarder(1219)
+        |-containerd-shim(1248)-+-containerd-shim(25383)---sh(25408)---pstree(25780)
+        |                       |-containerd-shim(25697)-+-bash(25765)
+        |                       |                        `-docker-init(25723)---sh(25754)
+        |                       |-docker-init(1271)---entrypoint.sh(1284)---logwrite(1311)---lifecycle-serve(1316)-+-logwrit+
+        |                       |                                                                                  `-logwrit+
+        |                       |-rpc.statd(1430)
+        |                       `-rpcbind(1403)
+        |-containerd-shim(1293)---http-proxy(1326)
+        |-containerd-shim(1374)
+        |-containerd-shim(1493)---start(1524)---sntpc(1543)
+        |-containerd-shim(1551)
+        |-containerd-shim(1600)---trim-after-dele(1628)
+        |-containerd-shim(1656)---volume-contents(1677)
+        |-containerd-shim(1708)---vpnkit-forwarde(1727)
+        |-logwrite(361)---vpnkit-bridge(370)
+        |-logwrite(364)---procd(376)
+        |-memlogd(352)
+        |-rungetty.sh(334)---login(336)---sh(340)
+        `-rungetty.sh(343)---login(344)---sh(363)
+```
+
+Let's look closer at the `containerd-shim` running the processes we expect to see.
+
+```sh
+pstree 25697
+```
+
+```
+containerd-shim-+-bash
+                `-docker-init---sh
+```
+
+And there's the `sh` process we started with `docker run --init` and the `bash` process we started with `docker exec`, both visible from the hosting linux instance the container and docker is running under.
+
+Let's try one more time but with PIDs
+
+```sh
+pstree -p 25697
+```
+
+```
+containerd-shim(25697)-+-bash(25765)
+                       `-docker-init(25723)---sh(25754)
+```
+
+#### References
+
+- [How to know a process is running under docker?](https://stackoverflow.com/a/42218898)
+
+### So what kind of shell does using `docker exec` get us?
+
+Back in our `bash` shell run via `docker exec`, run the following:
+
+```sh
+echo $-; shopt login_shell
+```
+
+Turns out it's interactive, non-login
+
+```
+himBHs
+login_shell    	off
+```
+
+### Conclusions
+
+An important takeaway is that the process running as PID 1 inside the container, `docker-init` above since we used the `--init` flag, is actually just another process, 25723, in the process tree in the hosting linux kernel.
+
+Then there's this little tidbit from a [docker blog post regarding `containerd`](https://www.docker.com/blog/what-is-containerd-runtime/):
+
+> Since there is no such thing as Linux containers in the kernelspace, containers are various kernel features tied together, when you are building a large platform or distributed system you want an abstraction layer between your management code and the syscalls and duct tape of features to run a container.  That is where containerd lives.  It provides a client layer of types that platforms can build on top of without ever having to drop down to the kernel level.  It’s so much nicer towork with Container, Task, and Snapshot types than it is to manage calls to clone() or mount().
+
+So it would appear the docker daemon simply adds a process to a paired cgroup and namespace that make up a container when using `docker exec` via `containerd`. Now we can see why both `docker-init` and `bash` were top level processes when viewed from within the container.
+
+## The Big Conclusion
+
+* `docker exec` with no flags simply adds a process to the container (paired cgroup and namespace). Unless the process specified is a shell, nothing will be loaded into the process' environment that isn't already a default. [VERIFY]
