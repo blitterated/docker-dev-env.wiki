@@ -237,6 +237,60 @@ And again in [this GitHub issue comment](https://github.com/just-containers/s6-o
 
 So does this apply if the interpreter is `execline`? Probably not since it essentially `exec`s every line.
 
+## curl-ing the Docker API against the Docker socket
+
+- `-X` Specify HTTP request method
+- `-d` Sends the specified data in a POST request to the HTTP server
+
+#### download latest nginx container
+```sh
+curl -XPOST --unix-socket /var/run/docker.sock "http://localhost/v1.41/images/create?fromImage=nginx:latest"
+```
+
+#### create a a container
+```sh
+RES_JSON=$(curl -XPOST --unix-socket /var/run/docker.sock -d '{"Image":"nginx"}' -H 'Content-Type: application/json' "http://localhost/containers/create")
+```
+
+#### extract new container's Id from JSON
+```sh
+CNT_ID=$(echo $RES_JSON | jq -r .Id)
+```
+
+#### run the container
+```sh
+curl -XPOST --unix-socket /var/run/docker.sock "http://localhost/containers/${CNT_ID}/start"
+```
+
+#### stop the container
+```sh
+curl -XPOST --unix-socket /var/run/docker.sock "http://localhost/containers/${CNT_ID}/stop"
+```
+
+#### rm the container
+```sh
+curl -XDELETE --unix-socket /var/run/docker.sock "http://localhost/containers/${CNT_ID}"
+```
+
+#### rmi the image
+```sh
+curl -XDELETE --unix-socket /var/run/docker.sock "http://localhost/images/nginx:latest"
+```
+
+### Mistakes were made
+
+I downloaded all the alpine images b/c there was no tag. Do ___NOT___ run this.
+
+```sh
+#curl -XPOST --unix-socket /var/run/docker.sock "http://localhost/v1.41/images/create?fromImage=alpine"
+```
+
+Deleted them all with this
+
+```sh
+docker rmi --force $(docker images -f "reference=alpine" -q)
+```
+
 ## Future investigations
 
 - Investigate JAremko's ideas above.
@@ -255,3 +309,4 @@ So does this apply if the interpreter is `execline`? Probably not since it essen
          - [lima](https://github.com/lima-vm/lima)
              - [containerd](https://containerd.io)
      - [Portainer](https://www.portainer.io)
+- Using the Docker API against the Docker socket
