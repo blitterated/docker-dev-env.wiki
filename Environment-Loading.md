@@ -364,13 +364,15 @@ PAM authentication uses `pam_env.so` to load the environment each time a user lo
 
 - Login shells
   - First, read and execute commands from `/etc/profile` if it exists
-    - On a few distributions, `/etc/profile` will also scan `/etc/profile.d` for `*.sh` and run the scripts that match.
+    - On a few distributions, `/etc/profile` contains code to also scan `/etc/profile.d` for `*.sh` and run the scripts that match.
+    - On a few distributions, `/etc/profile` contains code to also source `/etc/bash.bashrc`.
   - Next, read and execute commands from the first found in the following:
      - `~/.bash_profile`
      - `~/.bash_login`
      - `~/.profile`
 - Nonlogin shells
   - interactive
+     - read and execute commands from ` /etc/bash.bashrc` if it exists
      - read and execute commands from ` ~/.bashrc` if it exists
   - non-interactive
 
@@ -391,6 +393,7 @@ export BASH_ENV=/root/benv.sh
 echo "echo .bashrc" > .bashrc
 echo "echo .bash_profile" > .bash_profile
 echo "echo /etc/profile" >> /etc/profile
+echo "echo /etc/bash.bashrc" >> /etc/bash.bashrc
 ```
 
 Run each of the following in order, one by one. Be sure to `exit` the interactive shells.
@@ -415,23 +418,30 @@ Here's the output to show the results.
 
 ```
 root@95e9aa7c230a:~# bash # non-login / interactive
+/etc/bash.bashrc
 .bashrc
 root@95e9aa7c230a:~# exit
 exit
+
 root@95e9aa7c230a:~# bash -c "echo non-login / non-interactive"
 BASH_ENV
 non-login / non-interactive
+
 root@95e9aa7c230a:~# bash -l # login / interactive
+/etc/bash.bashrc
 /etc/profile
 .bash_profile
 root@95e9aa7c230a:~# exit
 logout
+
 root@95e9aa7c230a:~# bash -lc "echo login / non-interactive"
 /etc/profile
 .bash_profile
 BASH_ENV
 login / non-interactive
 ```
+
+__NOTE:__ on Ubuntu `/etc/profile` sources `/etc/bash.bashrc`. We only appended an echo statement to the end of each script. That's why `/etc/bash.bashrc` appears under "login / interactive".
 
 #### References
 
