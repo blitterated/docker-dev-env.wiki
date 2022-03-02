@@ -327,10 +327,23 @@ Back in our `bash` shell run via `docker exec`, run the following:
 echo $-; shopt login_shell
 ```
 
-Turns out it's interactive, non-login
+Turns out it's non-login, interactive.
 
 ```
 himBHs
+login_shell    	off
+```
+
+Here we run an addition `docker exec` and pass in the commands to a bash process with `-c`.
+
+```sh
+docker exec $CNT_ID /bin/bash -c 'echo $-; shopt login_shell'
+```
+
+Now it's non-login, non-interactive.
+
+```
+hBc
 login_shell    	off
 ```
 
@@ -375,6 +388,14 @@ PAM authentication uses `pam_env.so` to load the environment each time a user lo
      - read and execute commands from ` /etc/bash.bashrc` if it exists
      - read and execute commands from ` ~/.bashrc` if it exists
   - non-interactive
+
+Other considerations:
+
+- `bash` can be configured to detect if it's being run by `sshd` or `rshd` and consequently source both `/etc/bash.bashrc` and `~/.bashrc`. [source](http://git.savannah.gnu.org/cgit/bash.git/tree/shell.c#n1106)
+- `bash` behaves differently if it detects it was run as `sh`.
+- `bash` behaves differently if run in posix mode.
+
+
 
 
 #### Testing out how `bash` loads startup files
@@ -443,11 +464,141 @@ login / non-interactive
 
 __NOTE:__ on Ubuntu `/etc/profile` sources `/etc/bash.bashrc`. We only appended an echo statement to the end of each script. That's why `/etc/bash.bashrc` appears under "login / interactive".
 
+#### Interesting bits from bash's source code
+
+[shell.c line 1056](http://git.savannah.gnu.org/cgit/bash.git/tree/shell.c#n1056)
+
+```c
+/* Source the bash startup files.  If POSIXLY_CORRECT is non-zero, we obey
+   the Posix.2 startup file rules:  $ENV is expanded, and if the file it
+   names exists, that file is sourced.  The Posix.2 rules are in effect
+   for interactive shells only. (section 4.56.5.3) */
+```
+
+[shell.c line 1061](http://git.savannah.gnu.org/cgit/bash.git/tree/shell.c#n1061)
+
+```c
+/* Execute ~/.bashrc for most shells.  Never execute it if
+   ACT_LIKE_SH is set, or if NO_RC is set.
+
+   If the executable file "/usr/gnu/src/bash/foo" contains:
+
+   #!/usr/gnu/bin/bash
+   echo hello
+
+   then:
+
+	 COMMAND	    EXECUTE BASHRC
+	 --------------------------------
+	 bash -c foo		NO
+	 bash foo		NO
+	 foo			NO
+	 rsh machine ls		YES (for rsh, which calls `bash -c')
+	 rsh machine foo	YES (for shell started by rsh) NO (for foo!)
+	 echo ls | bash		NO
+	 login			NO
+	 bash			YES
+*/
+```
+
+[shell.c line 1140](http://git.savannah.gnu.org/cgit/bash.git/tree/shell.c#n1140)
+
+```c
+  /* A shell begun with the --login (or -l) flag that is not in posix mode
+     runs the login shell startup files, no matter whether or not it is
+     interactive.  If NON_INTERACTIVE_LOGIN_SHELLS is defined, run the
+     startup files if argv[0][0] == '-' as well. */
+#if defined (NON_INTERACTIVE_LOGIN_SHELLS)
+  if (login_shell && posixly_correct == 0)
+#else
+  if (login_shell < 0 && posixly_correct == 0)
+#endif
+    {
+      /* We don't execute .bashrc for login shells. */
+      no_rc++;
+
+      /* Execute /etc/profile and one of the personal login shell
+	 initialization files. */
+      if (no_profile == 0)
+	{
+	  maybe_execute_file (SYS_PROFILE, 1);
+
+	  if (act_like_sh)	/* sh */
+	    maybe_execute_file ("~/.profile", 1);
+	  else if ((maybe_execute_file ("~/.bash_profile", 1) == 0) &&
+		   (maybe_execute_file ("~/.bash_login", 1) == 0))	/* bash */
+	    maybe_execute_file ("~/.profile", 1);
+	}
+
+      sourced_login = 1;
+    }
+
+  /* A non-interactive shell not named `sh' and not in posix mode reads and
+     executes commands from $BASH_ENV.  If `su' starts a shell with `-c cmd'
+     and `-su' as the name of the shell, we want to read the startup files.
+     No other non-interactive shells read any startup files. */
+  if (interactive_shell == 0 && !(su_shell && login_shell))
+    {
+      if (posixly_correct == 0 && act_like_sh == 0 && privileged_mode == 0 &&
+	    sourced_env++ == 0)
+	execute_env_file (get_string_value ("BASH_ENV"));
+      return;
+    }
+
+  /* Interactive shell or `-su' shell. */
+  if (posixly_correct == 0)		  /* bash, sh */
+    {
+      if (login_shell && sourced_login++ == 0)
+	{
+	  /* We don't execute .bashrc for login shells. */
+	  no_rc++;
+
+	  /* Execute /etc/profile and one of the personal login shell
+	     initialization files. */
+	  if (no_profile == 0)
+	    {
+	      maybe_execute_file (SYS_PROFILE, 1);
+
+	      if (act_like_sh)	/* sh */
+		maybe_execute_file ("~/.profile", 1);
+	      else if ((maybe_execute_file ("~/.bash_profile", 1) == 0) &&
+		       (maybe_execute_file ("~/.bash_login", 1) == 0))	/* bash */
+		maybe_execute_file ("~/.profile", 1);
+	    }
+	}
+
+      /* bash */
+      if (act_like_sh == 0 && no_rc == 0)
+	{
+#ifdef SYS_BASHRC
+#  if defined (__OPENNT)
+	  maybe_execute_file (_prefixInstallPath(SYS_BASHRC, NULL, 0), 1);
+#  else
+	  maybe_execute_file (SYS_BASHRC, 1);
+#  endif
+#endif
+	  maybe_execute_file (bashrc_file, 1);
+	}
+      /* sh */
+      else if (act_like_sh && privileged_mode == 0 && sourced_env++ == 0)
+	execute_env_file (get_string_value ("ENV"));
+    }
+  else		/* bash --posix, sh --posix */
+    {
+      /* bash and sh */
+      if (interactive_shell && privileged_mode == 0 && sourced_env++ == 0)
+	execute_env_file (get_string_value ("ENV"));
+    }
+```
+
 #### References
 
 - [bash(1) - Linux man page](https://linux.die.net/man/1/bash)
 - [Where is $BASH_ENV usually set?](https://serverfault.com/a/593487)
 - [Unix Power Tools: Login Shells, Interactive Shells](https://docstore.mik.ua/orelly/unix3/upt/ch03_04.htm)
+- [shell.c bash source code](http://git.savannah.gnu.org/cgit/bash.git/tree/shell.c)
+- [A Complete Guide To The Bash Environment Variables](https://www.shell-tips.com/bash/environment-variables/)
+  - [The Shell Init File Variables: ENV and BASH_ENV](https://www.shell-tips.com/bash/environment-variables/#the-shell-init-file-variables-env-and-bash_env)
 
 ## The Big Conclusion
 
