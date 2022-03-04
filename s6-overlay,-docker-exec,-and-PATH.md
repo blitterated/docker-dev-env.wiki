@@ -85,7 +85,7 @@ HOSTNAME=8d99e9086565
 HOME=/root
 ```
 
-### Experiment #4
+### Experiment #3.4
 
 Similar to Experiment #3.2, run `env` via `with-contenv` in the daemon container.
 
