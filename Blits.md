@@ -310,3 +310,5 @@ docker rmi --force $(docker images -f "reference=alpine" -q)
              - [containerd](https://containerd.io)
      - [Portainer](https://www.portainer.io)
 - Using the Docker API against the Docker socket
+- [pam_docker](https://github.com/flant/pam_docker)
+  - [Developer virtual environment with Docker + sshd + PAM](https://medium.com/@schors/developer-virtual-environment-with-docker-sshd-pam-3ada63186ffe)
