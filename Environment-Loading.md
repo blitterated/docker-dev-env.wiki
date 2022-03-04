@@ -359,19 +359,143 @@ So it would appear the docker daemon simply adds a process to a paired cgroup an
 
 ## How the Environment Loads
 
+Let's take a look at how an Ubuntu based distribution loads and configures PATH and the environment. Let's also see how this all behaves while loading Ubuntu in a Docker container.
+
+### login program
+
+Found in `/etc/login.defs` on Ubuntu:
+
+```
+# *REQUIRED*  The default PATH settings, for superuser and normal users.
+#
+# (they are minimal, add the rest in the shell startup files)
+ENV_SUPATH      PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ENV_PATH        PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
+```
+
+Looks like it matches `ENV_SUPATH`.
+
+```
+root@d2d500bcea44:/# echo $PATH
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+root@d2d500bcea44:/# whoami
+root
+```
+
+#### Add /root to ENV_SUPATH
+
+Startup a container.
+
+```sh
+docker run -it --name login_defs ubuntu /bin/bash
+```
+
+Make note of the value for `$PATH`.
+
+```
+root@46419531bf79:/# echo $PATH
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+```
+
+Add an editor.
+
+```sh
+apt update
+apt --yes install vim
+```
+
+Add `/root` to `ENV_SUPATH` in `/etc/login.defs`.
+
+```
+ENV_SUPATH      PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root
+```
+
+Exit and restart the container.
+
+```sh
+exit
+docker start -ai login_defs
+```
+
+Examine `$PATH`.
+
+```
+root@46419531bf79:/# echo $PATH
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+```
+
+There's no `/root`
+
+Detach with `Ctrl-p, Ctrl-q` and try running a new shell with `docker exec`.
+
+```sh
+docker exec -it login_defs /bin/bash
+```
+
+Examine `$PATH`.
+
+```
+root@46419531bf79:/# echo $PATH
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+```
+
+Hmm, still no `/root`.
+
+Exit out of, stop, and remove the container.
+
+```sh
+exit
+```
+
+```sh
+docker stop login_defs
+docker rm login_defs
+```
+
+Looks like Docker doesn't use `login`.
+
+#### References
+
+- [Complete view of where the PATH variable is set in bash](https://unix.stackexchange.com/a/228167)
+- [login.defs(5) - Linux man page](https://linux.die.net/man/5/login.defs)
+- [https://linux.die.net/man/1/login](https://linux.die.net/man/1/login)
+
 ### PAM
 PAM authentication uses `pam_env.so` to load the environment each time a user logs in.
 
 - `/etc/environment` - read during any login.
-- `/etc/security/pam_env.conf` -  read during any login. can override `/etc/environment`.
+- `/etc/security/pam_env.conf` - read during any login. can override `/etc/environment`.
 - `~/.pam_environment` - read during a specific user's  login.
+
+#### On Ubuntu in Docker
+
+In `/etc/environment` there is a path specified, but it doesn't match what we saw above with `login`.
+
+```
+root@05af7653f98f:/# cat /etc/environment
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"
+```
+
+In `/etc/security/pam_env.conf` the PATH line is disabled.
+
+```
+root@05af7653f98f:/# cat /etc/security/pam_env.conf | grep PATH
+# be useful to be set: NNTPSERVER, LESS, PATH, PAGER, MANPAGER .....
+#PATH		DEFAULT=${HOME}/bin:/usr/local/bin:/bin\
+```
+
+There is no `~/.pam_environment`.
+
+It does not seem like anything uses PAM in Ubuntu's minimal image.
 
 #### References
 
 - [Setting PATH variable in /etc/environment vs .profile](https://askubuntu.com/a/866240)
+- [pam_env - set/unset environment variables](http://www.linux-pam.org/Linux-PAM-html/sag-pam_env.html)
 - [Why doesn't /etc/environment work for systemd services](https://unix.stackexchange.com/a/584090)
 - [How to reload /etc/environment without rebooting?](https://superuser.com/a/339652)
 - [Environment variables - Arch wiki](https://wiki.archlinux.org/title/environment_variables)
+- [An introduction to Pluggable Authentication Modules (PAM) in Linux](https://www.redhat.com/sysadmin/pluggable-authentication-modules-pam)
 
 ### bash startup files
 
