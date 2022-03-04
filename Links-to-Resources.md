@@ -11,7 +11,7 @@
 * [docker builder prune](https://docs.docker.com/engine/reference/commandline/builder_prune/)
 * [How to Live Tail Docker Logs](https://www.papertrail.com/solution/tips/how-to-live-tail-docker-logs/)
 
-###Dockerfile ADD and COPY
+### Dockerfile ADD and COPY
 * [Docker ADD vs. COPY: What are the Differences?](https://phoenixnap.com/kb/docker-add-vs-copy)
 * [SO: How to copy folders to docker image from Dockerfile?](https://stackoverflow.com/questions/37789984/how-to-copy-folders-to-docker-image-from-dockerfile)
 * [What is the WORKDIR command in Docker?](https://www.educative.io/edpresso/what-is-the-workdir-command-in-docker)
