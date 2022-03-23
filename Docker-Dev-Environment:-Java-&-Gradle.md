@@ -42,9 +42,8 @@ ADD https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip /tmp/
 # Install Gradle
 RUN unzip -d /opt /tmp/gradle-${GRADLE_VER}-bin.zip
 
-# Add Java and Gradle to PATH globally
-RUN sed -i "$ s|$|:${JDK_PATH}/bin:${JDK_PATH}/db/bin:${JDK_PATH}/jre/bin:/opt/gradle-${GRADLE_VER}/bin|" \
-    /etc/s6-overlay/config/global_path
+# Add Java and Gradle to PATH
+ENV PATH="${PATH}:${JDK_PATH}/bin:${JDK_PATH}/db/bin:${JDK_PATH}/jre/bin:/opt/gradle-${GRADLE_VER}/bin"
 
 # Environment Vars
 ENV J2SDKDIR=${JDK_PATH} \
@@ -139,9 +138,8 @@ ADD https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip /tmp/
 # Install Gradle
 RUN unzip -d /opt /tmp/gradle-${GRADLE_VER}-bin.zip
 
-# Add Java and Gradle to PATH globally
-RUN sed -i "$ s|$|:${JDK_PATH}/bin:${JDK_PATH}/db/bin:${JDK_PATH}/jre/bin:/opt/gradle-${GRADLE_VER}/bin|" \
-    /etc/s6-overlay/config/global_path
+# Add Java and Gradle to PATH
+ENV PATH="${PATH}:${JDK_PATH}/bin:${JDK_PATH}/db/bin:${JDK_PATH}/jre/bin:/opt/gradle-${GRADLE_VER}/bin"
 
 # Environment Vars
 ENV J2SDKDIR=${JDK_PATH} \
@@ -174,8 +172,6 @@ EOF
 RUN chmod +x ${GR_SVC_DIR}/finish
 
 RUN touch ${S6_SVC_DIR}/user/contents.d/gradle
-
-#ENV S6_KEEP_ENV=1
 
 # Don't override ENTRYPOINT
 EOB
