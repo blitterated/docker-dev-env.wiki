@@ -169,7 +169,7 @@ CNT_ID=$(docker run -td --rm --init dckr_exec /bin/sh)
 
 [How to keep Docker container running after starting services?](https://stackoverflow.com/a/36872226)
 
-#### Open a bash shell on the daemon container with a `docker exec`.
+#### Open a bash shell on the daemon container with `docker exec`.
 
 ```sh
 docker exec -it $CNT_ID /bin/bash
@@ -507,19 +507,19 @@ It does not seem like anything uses PAM in Ubuntu's minimal image.
      - `~/.bash_profile`
      - `~/.bash_login`
      - `~/.profile`
+  - Finally, evaluate `$BASH_ENV` to a fully qualified filename, and source that file.
 - Nonlogin shells
   - interactive
      - read and execute commands from ` /etc/bash.bashrc` if it exists
      - read and execute commands from ` ~/.bashrc` if it exists
   - non-interactive
+     - Evaluate `$BASH_ENV` to a fully qualified filename, and source that file.
 
 Other considerations:
 
 - `bash` can be configured to detect if it's being run by `sshd` or `rshd` and consequently source both `/etc/bash.bashrc` and `~/.bashrc`. [source](http://git.savannah.gnu.org/cgit/bash.git/tree/shell.c#n1106)
 - `bash` behaves differently if it detects it was run as `sh`.
 - `bash` behaves differently if run in posix mode.
-
-
 
 
 #### Testing out how `bash` loads startup files
@@ -535,8 +535,8 @@ Setup a few files to log their access to the console.
 ```sh
 echo "echo BASH_ENV" > /root/benv.sh
 export BASH_ENV=/root/benv.sh
-echo "echo .bashrc" > .bashrc
-echo "echo .bash_profile" > .bash_profile
+echo "echo .bashrc" > /root/.bashrc
+echo "echo .bash_profile" > /root/.bash_profile
 echo "echo /etc/profile" >> /etc/profile
 echo "echo /etc/bash.bashrc" >> /etc/bash.bashrc
 ```
@@ -723,6 +723,83 @@ __NOTE:__ on Ubuntu `/etc/profile` sources `/etc/bash.bashrc`. We only appended 
 - [shell.c bash source code](http://git.savannah.gnu.org/cgit/bash.git/tree/shell.c)
 - [A Complete Guide To The Bash Environment Variables](https://www.shell-tips.com/bash/environment-variables/)
   - [The Shell Init File Variables: ENV and BASH_ENV](https://www.shell-tips.com/bash/environment-variables/#the-shell-init-file-variables-env-and-bash_env)
+
+### dash startup files
+
+Ubuntu defaults to `dash` as the system's shell. `dash` is really `ash` with better POSIX conformance and better performance than `bash`. A few distributions, like Debian and Ubuntu, use it in place of `sh`.
+
+- Login shells
+  - First, read and execute commands from `/etc/profile` if it exists
+  - Next, read and execute commands from `~/.profile` if it exists
+  - Finally, evaluate `$BASH_ENV` to a fully qualified filename, and source that file.
+- Nonlogin shells
+  - interactive
+     - read and execute commands from ` /etc/bash.bashrc` if it exists
+     - read and execute commands from ` ~/.bashrc` if it exists
+  - non-interactive
+     - Evaluate `$BASH_ENV` to a fully qualified filename, and source that file.
+
+#### Testing out how `bash` loads startup files
+
+Fire up a basic Ubuntu container.
+
+```sh
+docker run -it --rm ubuntu /bin/dash
+```
+
+Setup a few files to log their access to the console.
+
+```sh
+echo "echo ENV file" > /root/denv.sh
+export ENV=/root/denv.sh
+echo "echo .profile" > /root/.profile
+echo "echo /etc/profile" >> /etc/profile
+```
+
+Run each of the following in order, one by one. Be sure to `exit` the interactive shells.
+
+```sh
+dash # non-login / interactive
+```
+
+```sh
+dash -c "echo non-login / non-interactive"
+```
+
+```sh
+dash -l # login / interactive
+```
+
+```sh
+dash -lc "echo login / non-interactive"
+```
+
+Here's the output to show the results.
+
+```
+# dash # non-login / interactive
+ENV file
+# exit
+
+# dash -c "echo non-login / non-interactive"
+non-login / non-interactive
+
+# dash -l # login / interactive
+/etc/profile
+.profile
+ENV file
+# exit
+
+# dash -lc "echo login / non-interactive"
+/etc/profile
+.profile
+login / non-interactive
+```
+
+[Wikipedia: Dash](https://en.wikipedia.org/wiki/Almquist_shell#Dash)
+[dash(1) man page](https://linux.die.net/man/1/dash)
+[dash source: initialization](https://git.kernel.org/pub/scm/utils/dash/dash.git/tree/src/main.c#n149)
+[dash source: read_profile](https://git.kernel.org/pub/scm/utils/dash/dash.git/tree/src/main.c#n263)
 
 ## The Big Conclusion
 
