@@ -277,3 +277,5 @@ There's two approaches available here if we're sticking with `docker exec`. I ha
 
 1. use a `.bash_profile` and `.bashrc`.
 2. install the s6-overlay symlinks tarball so all the commands in `/command` are available at `/usr/bin`.
+
+
