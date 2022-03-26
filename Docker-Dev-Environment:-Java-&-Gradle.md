@@ -257,7 +257,9 @@ docker exec -it $DDE_ID /bin/bash
 
 Thus began an hour long rabbit hole exploring why the paths don't work with s6-overlay and `docker exec`.
 
-Details are available in `s6-overlay,-docker-exec,-and-PATH.md`. The gist is that `docker exec` uses `/bin/sh` to execute a command, and none of the typical methods to load an environment get called (PAM, Bash, s6, etc.). This means that `/command` never gets added to `PATH` which breaks `with-contenv`, so we can't even use that to get to our executable.
+Details are available in `s6-overlay,-docker-exec,-and-PATH.md`. 
+
+`docker exec` just jams a new process into the container by changing its cgroup and namespace, and none of the typical methods to load an environment get called (PAM, Bash, s6, etc.). This means that `/command` never gets added to `PATH` which breaks `with-contenv`, so we can't even use that to get the PATH setting we expect to be able to reach our executable.
 
 ```
 root@061ffe08fe7b:/project# gradle --status
@@ -275,7 +277,127 @@ root@061ffe08fe7b:/project# echo $PATH
 
 There's two approaches available here if we're sticking with `docker exec`. I haven't looked at `sshd` too much, but it seems like that reads it's own environment files for it's environment configuration.
 
-1. use a `.bash_profile` and `.bashrc`.
+1. use a `.bashrc`. This assumes that `docker exec` will be used directly. If so, we get an interactive/non-login environment. If instead we interpose a `bash -c` command, we then get a non-interactive/non-login environment
 2. install the s6-overlay symlinks tarball so all the commands in `/command` are available at `/usr/bin`.
 
+More time passed, and other ideas were given consideration. I decided to write a little utility to handle working with Docker Dev Environment derived images. It's called `dde`, and is available [here](https://github.com/blitterated/docker_dev_env_cli). 
 
+While working on the `dde` utility, s6 3.1.0.1 arrived. I went ahead and rebuilt the base Docker Dev Environment image with this version. With it, some of the environment issues went away. I can see my variables and `PATH`s, but there's still no `/command` added to `PATH`.
+
+That being said, the above experiment works now.
+
+```sh
+docker exec -it $DDE_ID /bin/bash
+```
+
+```sh
+gradle --status
+```
+
+Here's the output.
+
+```
+   PID STATUS   INFO
+    33 IDLE     7.4
+```
+
+It also works with a direct command.
+
+```sh
+docker exec $DDE_ID gradle --status
+```
+
+And it even works with a non-login/non-interactive shell.
+
+```sh
+docker exec $DDE_ID bash -c 'gradle --status'
+```
+
+I'm happy it works because this is the route I chose to add `/command` back into `PATH`.
+
+```sh
+docker exec $DDE_ID bash -c 'PATH=/command:${PATH} with-contenv gradle --status'
+```
+
+####  Second try: Start up a container with a bind mount to our source code directory
+
+The goals are still:
+
+1. Start up a container with a bind mount to our source code directory.
+2. Figure out a way to run `gradle init` in the mapped directory inside the container.
+
+Start over with a fresh container.
+
+```sh
+DDE_ID=$(docker run -d --rm -v "$(pwd)":/project -w /project java_gradle)
+```
+
+Test it out by `docker exec`ing `gradle --status`.
+
+```sh
+docker exec $DDE_ID gradle --status
+```
+
+Which looks good.
+
+```
+   PID STATUS   INFO
+    33 IDLE     7.4
+```
+
+So let's init a gradle project in the container and across the bind mount.
+
+```sh
+docker exec $DDE_ID gradle init
+```
+
+Looks good.
+
+```
+BUILD SUCCESSFUL in 7s
+```
+
+Listing the project directory in the container
+
+```sh
+docker exec $DDE_ID ls /project
+```
+
+```
+build.gradle
+gradle
+gradlew
+gradlew.bat
+settings.gradle
+```
+
+And then the bind mount on the host
+
+```sh
+ls -1
+```
+
+And they match!
+
+```
+build.gradle
+gradle
+gradlew
+gradlew.bat
+settings.gradle
+```
+
+
+
+
+
+
+## TODO
+
+* Need to test what type of terminal we get with `docker exec`.
+* How does `docker exec` start a process?
+* `dde` commands
+  * open a terminal in the container. `attach`?
+  * retrieve container's ID, short and long
+  * retrieve container's name
+* 
