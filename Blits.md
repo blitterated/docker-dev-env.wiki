@@ -39,7 +39,7 @@ Remove the image:
 docker rmi dde
 ```
 
-### Delete all <none> <none> images at once
+### Delete all \<none> \<none> images at once
 
 newer way:
 
