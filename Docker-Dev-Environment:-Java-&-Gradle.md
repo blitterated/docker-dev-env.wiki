@@ -16,7 +16,7 @@ The quotes ("") around `EOF` are important. We don't want string substitution to
 
 The dde image will already have basic linux CLI utils and s6 installed already.
 
-The latest [OpenJDK is available here](https://gradle.org/releases/).
+The latest [OpenJDK is available here](https://jdk.java.net/archive/).
 
 The latest [Gradle is available here](https://gradle.org/releases/).
 
@@ -361,7 +361,7 @@ Follow along with the tutorial's [Init Task](https://docs.gradle.org/current/sam
 root@d255eaaf8d01:/project# gradle init
 ```
 
-Annnnnnddd... there's another weird behavior.
+### Annnnnnddd... there's another weird behavior.
 
 ```
 Starting a Gradle Daemon, 1 incompatible Daemon could not be reused, use --status for details
@@ -402,12 +402,11 @@ root       230  7.6  3.9 3342516 322468 ?      Ssl  18:29   0:22 /opt/jdk-17.0.2
 
 The way the daemons are started are very different. I originally started the Gradle daemon in the s6 `run` script with `foreground`. This is because s6 monitors the `run` script. When that script exits, `s6` believes the process has died and must be restarted. Starting the daemon with `gradle --daemon` exits immediately. This results in `s6` creating a lot of gradle daemons.
 
-I experimented with the first `java_gradle` image we created, since it doesn't start the Gradle daemon automatically. Then I started a container, started a Gradle daemon, and ran an `init`, and everything worked and looked as expected.
+I went back and experimented with the first `java_gradle` image we created, since it doesn't start the Gradle daemon automatically. I started a container, started a Gradle daemon, and ran an `init`, and everything worked and looked as expected.
 
+1. Starting a daemon.
 
-Starting a daemon.
-
-```
+  ```
 root@188b4a15a621:/project# gradle --daemon
 Starting a Gradle Daemon (subsequent builds will be faster)
 
@@ -433,9 +432,9 @@ BUILD SUCCESSFUL in 5s
 1 actionable task: 1 executed
 ```
 
-Checking the processes. Note the daemon is PID 133.
+1. Checking the processes. Note the daemon is PID 133.
 
-```
+  ```
 root@188b4a15a621:/project# ps auxf
 USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
 root        55  0.0  0.0   4116  3496 pts/0    Ss   18:56   0:00 /bin/bash
@@ -449,9 +448,9 @@ root        23  0.0  0.0    212    60 ?        S    18:56   0:00 s6-supervise s6
 root       133 19.6  3.1 3329944 252920 ?      Ssl  18:57   0:10 /opt/jdk-17.0.2/bin/java --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.lang.invoke=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.prefs/java.util.prefs=ALL-UNNAMED --add-opens java.prefs/java.util.prefs=ALL-UNNAMED --add-opens java.base/java.nio.charset=ALL-UNNAMED --add-opens java.base/java.net=ALL-UNNAMED --add-opens java.base/java.util.concurrent.atomic=ALL-UNNAMED -XX:MaxMetaspaceSize=256m -XX:+HeapDumpOnOutOfMemoryError -Xms256m -Xmx512m -Dfile.encoding=US-ASCII -Duser.country=US -Duser.language=en -Duser.variant -cp /opt/gradle-7.4/lib/gradle-launcher-7.4.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 7.4
 ```
 
-Gradle init ran fine. No notice about creating a new daemon.
+1. Gradle init ran fine. No notice about creating a new daemon.
 
-```
+  ```
 root@188b4a15a621:/project# gradle init
 ...
 ...
@@ -460,9 +459,9 @@ BUILD SUCCESSFUL in 31s
 2 actionable tasks: 2 executed
 ```
 
-Double checking the processes.
+1. Double checking the processes.
 
-```
+  ```
 root@188b4a15a621:/project# ps auxf
 USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
 root        55  0.0  0.0   4116  3500 pts/0    Ss   18:56   0:00 /bin/bash
@@ -476,13 +475,15 @@ root        23  0.0  0.0    212    60 ?        S    18:56   0:00 s6-supervise s6
 root       133 11.3  4.1 3342384 335812 ?      Ssl  18:57   0:16 /opt/jdk-17.0.2/bin/java --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.lang.invoke=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.prefs/java.util.prefs=ALL-UNNAMED --add-opens java.prefs/java.util.prefs=ALL-UNNAMED --add-opens java.base/java.nio.charset=ALL-UNNAMED --add-opens java.base/java.net=ALL-UNNAMED --add-opens java.base/java.util.concurrent.atomic=ALL-UNNAMED -XX:MaxMetaspaceSize=256m -XX:+HeapDumpOnOutOfMemoryError -Xms256m -Xmx512m -Dfile.encoding=US-ASCII -Duser.country=US -Duser.language=en -Duser.variant -cp /opt/gradle-7.4/lib/gradle-launcher-7.4.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 7.4
 ```
 
-Check the gradle status, and there's still only one daemon process.
+1. Check the gradle status, and there's still only one daemon process.
 
-```
+  ```
 root@188b4a15a621:/project# gradle --status
    PID STATUS   INFO
    133 IDLE     7.4
 ```
+
+#### Playing around with daemon options
 
 My first thought was to run `gradle --daemon` in the `run` script, use `ps` to glean the PID, and then have the `run` script `wait` on the created process.
 
@@ -566,32 +567,291 @@ Well, setting `GRADLE_OPTS` in the shell didn't work, but putting it at the fron
 GRADLE_OPTS="--add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.lang.invoke=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.prefs/java.util.prefs=ALL-UNNAMED --add-opens java.prefs/java.util.prefs=ALL-UNNAMED --add-opens java.base/java.nio.charset=ALL-UNNAMED --add-opens java.base/java.net=ALL-UNNAMED --add-opens java.base/java.util.concurrent.atomic=ALL-UNNAMED -XX:MaxMetaspaceSize=256m -XX:+HeapDumpOnOutOfMemoryError -Xms256m -Xmx512m -Dfile.encoding=US-ASCII -Duser.country=US -Duser.language=en -Duser.variant" gradle --foreground &
 ```
 
-However, the daemon still doesn't match well enough for `build`. It looks like the only things that don't match are either `null` (`uid` and `idleTimeout`) or it's the PID of the daemon. Is it really trying to match on PIDs?
+The `daemonOpts` still don't match enough. They're so close, and only off by one char each because of parsing by `gradle`.
 
 ```
 Wanted: DefaultDaemonContext[uid=null                                ,javaHome=/opt/jdk-17.0.2,daemonRegistryDir=/root/.gradle/daemon,pid=1580,idleTimeout=null    ,priority=NORMAL,daemonOpts=--add-opens,java.base/java.util=ALL-UNNAMED,--add-opens,java.base/java.lang=ALL-UNNAMED,--add-opens,java.base/java.lang.invoke=ALL-UNNAMED,--add-opens,java.base/java.util=ALL-UNNAMED,--add-opens,java.prefs/java.util.prefs=ALL-UNNAMED,--add-opens,java.prefs/java.util.prefs=ALL-UNNAMED,--add-opens,java.base/java.nio.charset=ALL-UNNAMED,--add-opens,java.base/java.net=ALL-UNNAMED,--add-opens,java.base/java.util.concurrent.atomic=ALL-UNNAMED,-XX:MaxMetaspaceSize=256m,-XX:+HeapDumpOnOutOfMemoryError,-Xms256m,-Xmx512m,-Dfile.encoding=US-ASCII,-Duser.country=US,-Duser.language=en,-Duser.variant]
 Actual: DefaultDaemonContext[uid=445c5561-3851-4d4e-a151-389b3908344f,javaHome=/opt/jdk-17.0.2,daemonRegistryDir=/root/.gradle/daemon,pid=1514,idleTimeout=10800000,priority=NORMAL,daemonOpts=--add-opens=java.base/java.util=ALL-UNNAMED,--add-opens=java.base/java.lang=ALL-UNNAMED,--add-opens=java.base/java.lang.invoke=ALL-UNNAMED,--add-opens=java.base/java.util=ALL-UNNAMED,--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED,--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED,--add-opens=java.base/java.nio.charset=ALL-UNNAMED,--add-opens=java.base/java.net=ALL-UNNAMED,--add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED,-XX:MaxMetaspaceSize=256m,-XX:+HeapDumpOnOutOfMemoryError,-Xms256m,-Xmx512m,-Dfile.encoding=US-ASCII,-Duser.country=US,-Duser.language=en,-Duser.variant]
 ```
 
-Let's try starting an actual Gradle daemon and then running a build. I'll forgo showing shutting down current daemons
+Look closely at the first daemon option for Wanted and Actual.
 
-```sh
-unset GRADLE_OPTS
-gradle --daemon
-gradle build --info
+```
+--add-opens,java.base/java.util=ALL-UNNAMED,
+--add-opens=java.base/java.util=ALL-UNNAMED,
 ```
 
-There wasn't any information added. It didn't show what options matched. Running `gradle build --debug` didn't help either.
+To continue down this path I'd need to build gradle and follow what's going on by stepping through the code. For now I'm going to try the alternate approach of running `gradle --daemon` and capturing it's PID.
 
-How do you unset `uid` and `idleTimeout`? How do you force a PID?
+#### Run the gradle daemon, grab the PID, and wait
 
+First, let's run the Gradle daemon and see if we can grab it's PID.
 
+One of the cleaner options I found to get a PID is `pgrep` it's in the `procps` package for Ubuntu.
 
+```sh
+apt install procps
+```
 
+```
+Reading package lists... Done
+Building dependency tree
+Reading state information... Done
+procps is already the newest version (2:3.3.16-1ubuntu2.3).
+0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+```
 
+Now start the daemon.
 
+```sh
+gradle --daemon
+```
 
-------------
+Once it's up and running us `pgrep` to find the process id. The `-f` flag allows us to specify grepping against the full command line. This way we can use "GradleDaemon" instead of just "java".
+
+```sh
+pgrep -f GradleDaemon
+```
+
+```
+697
+```
+
+Next, let's try running a gradle daemon with a short, 20 second timeout. That'll give us time for a build and then some status checks. For this we need a `gradle.properties` file in the project root that defines the timeout period. I wish there was a way to do this on the command line.
+
+```sh
+cat <<EOF > gradle.properties
+org.gradle.daemon.idletimeout=20000
+EOF
+```
+
+Check the status to be sure we have a clean slate.
+
+```sh
+gradle --status
+```
+
+```
+...
+No Gradle daemons are running.
+...
+```
+
+Now start a daemon.
+
+```sh
+gradle --daemon
+```
+
+```
+Starting a Gradle Daemon (subsequent builds will be faster)
+...
+
+BUILD SUCCESSFUL in 6s
+1 actionable task: 1 executed
+```
+
+Let's check the status again quickly before the timeout fires.
+
+```sh
+gradle --status
+```
+
+```
+   PID STATUS   INFO
+   136 IDLE     7.4
+```
+
+And then check again after 20 seconds or more has passed.
+
+```sh
+gradle --status
+```
+
+```
+No Gradle daemons are running.
+```
+
+Finally, let's create a shell script that
+1. starts the daemon
+2. captures the PID
+3. waits on the process
+
+```sh
+#/bin/sh
+cat <<'EOF' > dstart.sh
+echo Starting daemon
+echo
+gradle --daemon
+
+echo Capturing PID
+GDPID=$(pgrep -f GradleDaemon)
+echo $GDPID
+echo
+
+echo Waiting on daemon timeout...
+echo
+wait $GDPID
+
+echo DONE!
+EOF
+
+chmod +x dstart.sh
+```
+
+Now run it.
+
+```sh
+./dstart.sh
+```
+
+```
+Starting daemon
+
+Starting a Gradle Daemon, 2 stopped Daemons could not be reused, use --status for details
+
+> Task :help
+
+Welcome to Gradle 7.4.
+
+To run a build, run gradle <task> ...
+
+To see a list of available tasks, run gradle tasks
+
+To see more detail about a task, run gradle help --task <task>
+
+To see a list of command-line options, run gradle --help
+
+For more detail on using Gradle, see https://docs.gradle.org/7.4/userguide/command_line_interface.html
+
+For troubleshooting, visit https://help.gradle.org
+
+BUILD SUCCESSFUL in 5s
+1 actionable task: 1 executed
+Capturing PID
+969
+
+Waiting on daemon timeout...
+
+./dstart.sh: line 12: wait: pid 969 is not a child of this shell
+```
+
+:rage_face:
+
+#### Back to dumpster diving in Gradle's source code
+
+Current Gradle source requires JDK 11 to build completely. JDK 17 won't cut it.
+
+[Download JDK 11.0.2 for Linux here](https://download.java.net/java/GA/jdk11/13/GPL/openjdk-11.0.1_linux-x64_bin.tar.gz)
+
+[Download Gradle here](https://gradle.org/next-steps/?version=7.4.2&format=all)
+
+Create an image
+
+```sh
+docker build -t jdk11gradle -f- . <<"EOB"
+FROM dde
+
+ARG JINSTALLER=openjdk-11.0.2_linux-x64_bin.tar.gz
+ARG JDK_VER=11.0.2
+ARG JDK_PATH=/opt/jdk-11.0.2
+
+ARG GINSTALLER=gradle-7.4.2-all.zip
+ARG GRADLE_VER=7.4.2
+
+# Copy installation archives
+COPY $JINSTALLER /tmp
+COPY $GINSTALLER /tmp
+
+# Install Java
+RUN tar -zvxf /tmp/${JINSTALLER} -C /opt
+
+# Install Gradle
+RUN unzip -d /opt /tmp/${GINSTALLER}
+
+# Add Java and Gradle to PATH
+ENV PATH="${PATH}:${JDK_PATH}/bin:${JDK_PATH}/db/bin:${JDK_PATH}/jre/bin:/opt/gradle-${GRADLE_VER}/bin"
+
+# Environment Vars
+ENV J2SDKDIR=${JDK_PATH} \
+    J2REDIR=${JDK_PATH} \
+    JAVA_HOME=${JDK_PATH} \
+    DERBY_HOME=${JDK_PATH}/db
+
+# Don't override ENTRYPOINT
+EOB
+```
+
+Run it, test it, and bail out.
+
+```sh
+docker run -it --rm --name gjdk11 jdk11gradle /bin/bash
+```
+
+```sh
+java -version
+gradle --status
+```
+
+```sh
+exit
+```
+
+Checkout Gradle's source code and build it with the image.
+
+```sh
+git clone git@github.com:gradle/gradle.git
+```
+
+```sh
+cd gradle
+```
+
+Run the image with a bind mount to this directory.
+
+```sh
+docker run -it --rm -v "$(pwd)":/project -w /project --name gjdk11 jdk11gradle /bin/bash
+```
+
+Build Gradle with Gradle
+
+```sh
+gradle build
+```
+
+It blows up with a failed dependency download for a Kotlin plugin.
+
+```
+* What went wrong:
+Error resolving plugin [id: 'com.gradle.enterprise', version: '3.9']
+> A problem occurred configuring project ':build-logic-settings:build-logic-settings-plugin'.
+   > Dependency verification failed for configuration ':build-logic-settings:build-logic-settings-plugin:classpath'
+     One artifact failed verification: gradle-kotlin-dsl-plugins-2.1.7.jar (org.gradle.kotlin:gradle-kotlin-dsl-plugins:2.1.7) from repository Gradle Central Plugin Repository
+     If the artifacts are trustworthy, you will need to update the gradle/verification-metadata.xml file by following the instructions at https://docs.gradle.org/7.4.2/userguide/dependency_verification.html#sec:troubleshooting-verification
+```
+
+Let's go see how to [troubleshoot verification](https://docs.gradle.org/7.4.2/userguide/dependency_verification.html#sec:troubleshooting-verification).
+
+Looks like verification of metadata and signatures can be disabled for dependencies, but it also has to be done for multiple subprojects. If I disable it at the top level, many more fail at the subproject levels. I'm not really interested in troubleshoot further because I think I've learned how Gradle was designed to operate.
+
+Gradle wasn't designed to be run as a system level, generic daemon handling build requests from multiple projects. It was designed to be available to build a specific project. It think this drives a few things I've run into.
+
+1. There's no separate way to start a daemon without doing a build.
+2. Many settings like `gradle.properties` are found at the project level.
+3. If the daemonOptions don't match, `gradle` will start a new daemon.
+
+So at this point, I think it's fine to just let it be. I'll be removing gradle daemon start up from s6, and just letting it happen when a build is run.
+
+The next section describes what happens when we contine with the tutorial. It can be done with any version of the docker image in this article.
+
+### Initialize a project with Gradle
+
+Make sure an image is running.
+
+```sh
+docker run -d --rm -v "$(pwd)":/project -w /project --name jgdemo java_gradle
+docker exec -it jgdemo /bin/bash
+```
 
 Follow along with the tutorial's [Init Task](https://docs.gradle.org/current/samples/sample_building_java_applications.html#run_the_init_task) step. It may be slightly different. My particular session is shown below.
 
@@ -712,8 +972,11 @@ docker exec -it jgdemo /bin/bash
 
 Run the project. It may need to download dependencies.
 
+```sh
+./gradle run
 ```
-root@d255eaaf8d01:/project# ./gradlew run
+
+```
 Downloading https://services.gradle.org/distributions/gradle-7.4-bin.zip
 ...........10%...........20%...........30%...........40%...........50%...........60%...........70%...........80%...........90%...........100%
 
@@ -724,35 +987,4 @@ BUILD SUCCESSFUL in 11s
 2 actionable tasks: 2 executed
 ```
 
-TODO: Run tests. Look at report. 
-
-
-
-
-## TODO
-
-* Need to test what type of terminal we get with `docker exec`.
-  * It's interactive/non-login when the command is `/bin/bash`
-     
-     ```
-     echo $-; shopt login_shell
-     himBHs
-     login_shell    	off
-     ```
-     
-  * It's also interactive/non-login when the command is `bash -c /bin/bash`, which seems weird. I'd think it'd be _non_-interactive/non-login
-     
-     ```
-     echo $-; shopt login_shell
-     himBHs
-     login_shell    	off
-     ```
-     
-* How does `docker exec` start a process?
-  * In a nutshell, the docker daemon creates the process, adds it to the container's cgroup and namespace, then runs it.
-* `dde` commands
-  * open a terminal in the container. `attach`?
-  * retrieve container's ID, short and long
-  * retrieve container's name
-  * `status` with no container specified should report on all dde containers
-* 
+That was an interesting journey with lots of plot twists. Until next time.
