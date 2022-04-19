@@ -11,7 +11,7 @@ pacman -Syy
 pacman -Qi vim
 
 # search for the Vim package
-apt-cache search vim
+pacman -Ss vim
 
 # install Vim
 pacman -S vim
