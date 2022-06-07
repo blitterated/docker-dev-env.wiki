@@ -67,58 +67,55 @@ The same [StackExchange question](https://askubuntu.com/a/879400) shows how we c
 
 > You can test for the various types of shell as follows:
 >
->- Is this shell interactive?
+> - Is this shell interactive?
 >
->  Check the contents of the `$-` variable. For interactive shells, it will include i:
+>   Check the contents of the `$-` variable. For interactive shells, it will include i:
 >
->  ```sh
-> ## Normal shell, just running a command in a terminal: interactive
-$ echo $-
-himBHs
-## Non interactive shell
-$ bash -c 'echo $-'
-hBc
-   ```
+>       ## Normal shell, just running a command in a terminal: interactive
+>       $ echo $-
+>       himBHs
 >
->- Is this a login shell?
+>       ## Non interactive shell
+>       $ bash -c 'echo $-'
+>       hBc
 >
->  There is no portable way of checking this but, for bash, you can check if the login_shell option is set:
+> - Is this a login shell?
 >
->  ```sh
-> ## Normal shell, just running a command in a terminal: interacive
-$ shopt login_shell
-login_shell     off
-## Login shell;
-$ ssh localhost
-$ shopt login_shell
-login_shell     on
-   ```
+>   There is no portable way of checking this but, for bash, you can check if the login_shell option is set:
 >
->Putting all this together, here's one of each possible type of shell:
+>       ## Normal shell, just running a command in a terminal: interacive
+>       shopt login_shell
+>       login_shell     off
 >
-> ```sh
-## Interactive, non-login shell. Regular terminal
-$ echo $-; shopt login_shell
-himBHs
-login_shell     off
+>       # Login shell;
+>       ssh localhost
+>       shopt login_shell
+>       login_shell     on
 >
-> ## Interactive login shell
-$ bash -l
-$ echo $-; shopt login_shell
-himBHs
-login_shell     on
+> Putting all this together, here's one of each possible type of shell:
 >
-> ## Non-interactive, non-login shell
-$ bash -c 'echo $-; shopt login_shell'
-hBc
-login_shell     off
+>       ## Interactive, non-login shell. Regular terminal
+>       $ echo $-; shopt login_shell
+>       himBHs
+>       login_shell     off
 >
-> ## Non-interactive login shell
-$ echo 'echo $-; shopt login_shell' | ssh localhost
-Pseudo-terminal will not be allocated because stdin is not a terminal.
-hBs
-login_shell     on
-```
+>       ## Interactive login shell
+>       $ bash -l
+>       $ echo $-; shopt login_shell
+>       himBHs
+>       login_shell     on
+>
+>        ## Non-interactive, non-login shell
+>       $ bash -c 'echo $-; shopt login_shell'
+>       hBc
+>       login_shell     off
+>
+>        ## Non-interactive login shell
+>       $ echo 'echo $-; shopt login_shell' | ssh localhost
+>       Pseudo-terminal will not be allocated because stdin is not a terminal.
+>       hBs
+>       login_shell     on
+
 
 The last example, Non-interactive login shell, could also be demonstrated with:
 
