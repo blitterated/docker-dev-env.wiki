@@ -39,8 +39,14 @@ anyway, use --force.
 
 The syntax is gitmailmerge.
 
-```
+```text
 Proper Name <proper@email.xx> Commit Name <commit@email.xx>
+```
+
+Or another way to look at the syntax:
+
+```text
+Name-to-change-to <email@tochange.to> Name-currently-on-commits <email@tobechang.ed>
 ```
 
 Now create the mailmerge file.
