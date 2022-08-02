@@ -81,6 +81,14 @@ or `tig` if you've got it installed
 ```sh
 tig
 ```
+
+### Change the commiter name and email for this repo
+
+```sh
+git config user.name "blitterated"
+git config user.email "blitterated@protonmail.com"
+```
+
 ## Push
 
 ### Add the remote repo
