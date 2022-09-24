@@ -680,15 +680,25 @@ start:
 s6-rc -u change beer
 ```
 
-#### List active (I think) services monitored by s6-rc:
+#### List services monitored by s6-rc:
 
 ```sh
-s6-rc-db -c /run/s6/db list all
-
-s6-rc -d list
-
+# list every active service
 s6-rc -a list
+
+# list every service in the current live database, active or not
+s6-rc -d list
+s6-rc-db list services
+s6-rc-db -l /run/s6-rc list services
+
+# list every service in a compiled database, active or not
+s6-rc-db -c /run/s6/db list services
 ```
+
+References:
+
+* [s6-rc: Frequently Asked Questions](https://skarnet.org/software/s6-rc/faq.html)
+* [The s6-rc-db program](https://skarnet.org/software/s6-rc/s6-rc-db.html)
 
 #### Manually running service scripts
 
