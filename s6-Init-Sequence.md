@@ -74,18 +74,3 @@ Impact on `s6-linux-init` variable values:
 | ----- | ----- | ----- | ----- |
 | `-d` | `slashdev` | specify a devtmpfs directory overriding `udev` and `/dev` tmpfs | [using devtmpfs for /dev](https://unix.stackexchange.com/a/77936) |
 | `-C` | `inns` | is this used to specify an init runlevel? | [tldp: Run Levels](https://tldp.org/LDP/sag/html/run-levels-intro.html), [s6-linux-init code that looks like run levels](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c#L46) |
-
-### Filling in some blanks regarding terminals and ttys
-
-* s6-overlay does not set the TERM variable: it purposefully does not inherit any variables from the host. If you see it set to `dumb`, it's probably bash seeing it unset and setting it to `dumb` by default. If you want a different TERM variable, you can set it in your Dockerfile.
-* s6-overlay isn't designed to handle interactive sessions. It tries to accommodate interactive containers as best as it can, but there will inevitably be things that don't work perfectly. The reason for this is that the terminal needs to be closed and reopened during the container boot, because s6-overlay's init process does not want to use it as a control terminal - only the CMD may run with a control terminal.
-  * [Controlling Terminal of a Process](https://www.gnu.org/software/libc/manual/html_node/Controlling-Terminal.html)
-  * s6 init code that closes and reopens the terminal
-    * [`reset_stdin()`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c#L102-L106)
-      * [`call site #1`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c#L239)
-      * [`call site #2`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c#L309)
-    * [`kbspecials`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c#L71-L88)
-      * [`call site #1`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c#L316)
-      * [`call site #2`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c#L324)
-* This also interacts poorly with the ad-hoc terminal transmission performed by the `docker` command. Behind the scenes, `docker run -it` does very ugly things to pretend that the container is running directly in your terminal - while it absolutely isn't. This makes it very difficult to support interactive sessions that work in all possible cases; s6-overlay is already jumping through several hoops in order for `^C` to work properly in most cases.
-* tmux is a third layer of terminal transmission, inside the container. At this point, it would be a miracle if terminals worked perfectly through the whole chain.
