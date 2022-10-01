@@ -14,7 +14,7 @@
           * [`make_image()`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-maker.c#L558) - auto_*() ???
           * [`make_scripts()`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-maker.c#L620) - auto_script() ???
           * [`make_bins()`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-maker.c#L629)
-        * `exec /run/s6/basedir/bin/init` - only exists in container. Created by [`s6-linux-init-maker`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-maker.c#L632).
+        * [`exec /run/s6/basedir/bin/init`](#s6-linux-init-maker-generated-init-script) - only exists in container. Created by [`s6-linux-init-maker`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-maker.c#L632).
           * [`s6-linux-init`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c) - LOTS of tty stuff in here!
             * [`s6-linux-init-telinit`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-telinit.c) - will execute this instead [if `s6-linux-init`'s PID is not 1](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c#L163-L167).
 
