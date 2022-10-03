@@ -50,3 +50,87 @@ Most of this is from a [reply](https://github.com/just-containers/s6-overlay/iss
 * This also interacts poorly with the ad-hoc terminal transmission performed by the `docker` command. Behind the scenes, `docker run -it` does very ugly things to pretend that the container is running directly in your terminal - while it absolutely isn't. This makes it very difficult to support interactive sessions that work in all possible cases; s6-overlay is already jumping through several hoops in order for `^C` to work properly in most cases.
   * TODO: find the hoops for `ctrl-c` (SIGINT) in the code.
 * tmux is a third layer of terminal transmission, inside the container. At this point, it would be a miracle if terminals worked perfectly through the whole chain.
+
+
+# From notes and crib sheets
+
+### Setting up for `lsof` and running `tmux`
+[List the Open File Descriptors in the Current Bash Session](https://www.baeldung.com/linux/list-open-file-descriptors)
+
+```sh
+apt --yes install lsof
+
+lsof -a -d 0-2147483647 -p $$
+
+set | grep TERM
+
+export TERM=xterm
+
+exec 0<>/dev/pts/0
+
+docker kill $(docker ps -q)
+```
+
+
+
+### `lsof` results
+
+```text
+# no s6
+COMMAND PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+bash      1 root    0u   CHR  136,0      0t0    3 /dev/pts/0
+bash      1 root    1u   CHR  136,0      0t0    3 /dev/pts/0
+bash      1 root    2u   CHR  136,0      0t0    3 /dev/pts/0
+bash      1 root  255u   CHR  136,0      0t0    3 /dev/pts/0
+
+# s6 initialized
+COMMAND PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+bash     61 root    0r   CHR  136,0      0t0    3 /dev/pts/0
+bash     61 root    1u   CHR  136,0      0t0    3 /dev/pts/0
+bash     61 root    2u   CHR  136,0      0t0    3 /dev/pts/0
+bash     61 root  255u   CHR  136,0      0t0    3 /dev/pts/0
+
+root@0a6508df7ebc:~# tty
+/dev/pts/0
+```
+
+### Heredoc to create a quick test script for resetting STDIN
+
+```sh
+cat <<EOF > infdtest
+#! /bin/bash
+exec 0<&-             # close STDIN
+exec 0<>/dev/pts/0    # reopen STDIN as r/w
+EOF
+chmod +x infdtest     # make it executable
+```
+
+### Reply to issue
+
+Went digging through source from `/init` forward until I found this line in [`s6-linux-init.c`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c#L75)
+
+```c
+fd = open("/dev/tty0", O_RDONLY | O_NOCTTY) ;
+```
+
+Double checked in a container with `lsof`, and it was read only. Instead of `/dev/tty0/` it was on `/dev/pts/0`. That makes sense for a container.
+
+```text
+COMMAND PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+bash     61 root    0r   CHR  136,0      0t0    3 /dev/pts/0
+bash     61 root    1u   CHR  136,0      0t0    3 /dev/pts/0
+bash     61 root    2u   CHR  136,0      0t0    3 /dev/pts/0
+bash     61 root  255u   CHR  136,0      0t0    3 /dev/pts/0
+```
+
+So I tried reopening STDIN as r/w, and it worked.
+
+```sh
+export TERM=xterm
+exec 0<>/dev/pts/0
+tmux
+```
+
+### `.bashrc` issue
+
+This *does not* work if run in `.bashrc`. Not sure why. It does still work when run interactively from the Bash shell.
