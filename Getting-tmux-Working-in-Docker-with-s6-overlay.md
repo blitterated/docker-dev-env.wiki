@@ -54,6 +54,34 @@ Most of this is from a [reply](https://github.com/just-containers/s6-overlay/iss
 
 # From notes and crib sheets
 
+### Earliest research
+
+tmux not working in Docker
+
+[tmux(1) or screen(1) refuse to start via script invoked via service(8)](https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=191869#c0)
+
+> Specifically, it is the absence of the TERM environment variable that causes tmux to produce the above error ("open terminal failed: terminal does not support clear").
+>
+> The solution is to add TERM to the list of variables provided to (in this case) the child tmux. Globally adding TERM to the list of variables that are passed to service(8) child-scripts seems harmless enough (warranted even; for pedantic properness).
+
+[SO: TERM environment variable not set](https://stackoverflow.com/a/16252511)
+
+> You can see if it's really not set. Run the command `set | grep TERM`.
+>
+> If not, you can set it like that: `export TERM=xterm`
+
+[SO: TERM environment variable not set](https://stackoverflow.com/a/71222599)
+
+> You can replace :
+>
+> `export TERM=xterm`
+>
+> with :
+>
+> `export TERM=linux`
+>
+> It works even in kernel with virgin system.
+
 ### Setting up for `lsof` and running `tmux`
 [List the Open File Descriptors in the Current Bash Session](https://www.baeldung.com/linux/list-open-file-descriptors)
 
