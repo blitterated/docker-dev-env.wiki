@@ -9,13 +9,13 @@
     * [`s6-overlay-suexec`](https://github.com/just-containers/s6-overlay-helpers/blob/main/src/s6-overlay-suexec/s6-overlay-suexec.c)
       * [`preinit`](https://github.com/just-containers/s6-overlay/blob/master/layout/rootfs-overlay/package/admin/s6-overlay-%40VERSION%40/libexec/preinit)
       * [`stage0`](https://github.com/just-containers/s6-overlay/blob/master/layout/rootfs-overlay/package/admin/s6-overlay-%40VERSION%40/libexec/stage0)
-        * [`s6-linux-init-maker`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-maker.c) - configures `/run/s6/basedir/bin/init` below with [s6-overlay environment variable customizations](https://github.com/just-containers/s6-overlay#customizing-s6-behaviour).
+        * [`s6-linux-init-maker`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-maker.c) ([docs](https://skarnet.org/software/s6-linux-init/s6-linux-init-maker.html)) - configures `/run/s6/basedir/bin/init` below with [s6-overlay environment variable customizations](https://github.com/just-containers/s6-overlay#customizing-s6-behaviour).
           * [`make_env()`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-maker.c#L464) - needs more research. where is `autofile()`?
           * [`make_image()`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-maker.c#L558) - auto_*() ???
           * [`make_scripts()`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-maker.c#L620) - auto_script() ???
           * [`make_bins()`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-maker.c#L629)
         * [`exec /run/s6/basedir/bin/init`](#s6-linux-init-maker-generated-init-script) - only exists in container. Created by [`s6-linux-init-maker`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-maker.c#L632).
-          * [`s6-linux-init`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c) - LOTS of tty stuff in here!
+          * [`s6-linux-init`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c) ([docs](https://skarnet.org/software/s6-linux-init/)) - LOTS of tty stuff in here!
             * [`s6-linux-init-telinit`](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init-telinit.c) - will execute this instead [if `s6-linux-init`'s PID is not 1](https://github.com/skarnet/s6-linux-init/blob/master/src/init/s6-linux-init.c#L163-L167).
 
 ### `stage0` call to `s6-linux-init-maker`
