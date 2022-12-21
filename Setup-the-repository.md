@@ -6,7 +6,7 @@ git init
 
 ### Setup the git user and email
 
-__NOTE:__ This is a local repo change by default. Use `--global` to change it for all repos on your machine.
+__NOTE:__ This only makes the changes to the current active repository's config. Use `--global` to change it for all repositories on your machine.
 
 ```sh
 git config user.name "blitterated"
